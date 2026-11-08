@@ -3,6 +3,39 @@
 A wheel-of-fortune take on Critical Strike's card game, built for the Vertigo Games developer demo.
 Unity 6000.3.23f1, uGUI with TextMeshPro, DOTween and Sprite Atlas V2. The target is Android, landscape.
 
+## Gameplay
+
+https://github.com/user-attachments/assets/6a50419e-2f97-4317-8ce8-cedec09a4736
+
+*Gameplay video (1 min 25 s), recorded on an Android phone at 20:9. The full-resolution recording is [on Google Drive](https://drive.google.com/file/d/1Cm9A9PnLuXBsa_ZO7vipa0eaxZQgDSsL/view?usp=drive_link).*
+
+<table>
+  <tr>
+    <td align="center"><img src="Docs/Screenshots/reward_fly.jpg" width="400" alt="Reward icons flying from the wheel into the reward list"><br>A win: the reward flies from the wheel into the list</td>
+    <td align="center"><img src="Docs/Screenshots/safe_zone.jpg" width="400" alt="The silver wheel at zone 5"><br>Zone 5, a safe zone: the silver wheel has no bomb</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Docs/Screenshots/super_zone_unlock.jpg" width="400" alt="The assault rifle unlock popup at zone 30"><br>Zone 30, a super zone: a guaranteed weapon unlocks</td>
+    <td align="center"><img src="Docs/Screenshots/super_zone.jpg" width="400" alt="The golden wheel at zone 30"><br>The super zone's golden wheel and special rewards</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="Docs/Screenshots/cash_out.jpg" width="400" alt="The cash-out popup listing the collected rewards"><br>Leaving keeps everything collected in the run</td>
+    <td align="center"><img src="Docs/Screenshots/bomb.jpg" width="400" alt="The bomb popup"><br>The bomb takes every reward in the run</td>
+  </tr>
+</table>
+
+### Aspect ratios
+
+The same moment at 20:9, 16:9 and 4:3. The panels stay pinned to their edges and the wheel stays centred.
+
+<table>
+  <tr>
+    <td align="center"><img src="Docs/Screenshots/aspect_20x9.jpg" height="150" alt="The game at 20:9"><br>20:9</td>
+    <td align="center"><img src="Docs/Screenshots/aspect_16x9.jpg" height="150" alt="The game at 16:9"><br>16:9</td>
+    <td align="center"><img src="Docs/Screenshots/aspect_4x3.jpg" height="150" alt="The game at 4:3"><br>4:3</td>
+  </tr>
+</table>
+
 ## How it plays
 
 - Each zone has an 8-slice wheel. Spin it to win the reward the indicator stops on.
@@ -150,8 +183,12 @@ Assets/_Project/
   Tests/      EditMode/
 ```
 
+The README's images are in `Docs/Screenshots/`, outside `Assets`, so Unity doesn't import them.
+
 The zone info cards share one prefab, `ui_item_zone_info_card`, with its `ZoneInfoCardView`. The safe and super cards are prefab variants of it that set their zone type and override only their colours, label, number size and reward cell, so the card is laid out and fixed in one place.
 
 ## Building
 
-Use **File > Build Profiles > Android > Build**. The scene list contains `scene_game`. The build uses IL2CPP for ARM64, and the package id is `com.keremadali.wheelofvertigo`.
+A ready-made APK is attached to the [latest release](https://github.com/kerema14/Wheel-Of-Vertigo/releases/latest).
+
+To build it yourself, use **File > Build Profiles > Android > Build**. The scene list contains `scene_game`. The build uses IL2CPP for ARM64, and the package id is `com.keremadali.wheelofvertigo`.

@@ -7,17 +7,14 @@ namespace WheelOfVertigo.Tests
 {
     public class EventBusTests
     {
-        private struct ScoredEvent
-        {
-            public int Points;
-        }
-
-        private struct OtherEvent
-        {
-        }
+        #region Fields
 
         private EventBus _bus;
         private List<string> _calls;
+
+        #endregion
+
+        #region Public Methods
 
         [SetUp]
         public void SetUp()
@@ -102,5 +99,20 @@ namespace WheelOfVertigo.Tests
         {
             Assert.Throws<ArgumentNullException>(() => _bus.Subscribe<ScoredEvent>(null));
         }
+
+        #endregion
+
+        #region Nested Types
+
+        private struct ScoredEvent
+        {
+            public int Points;
+        }
+
+        private struct OtherEvent
+        {
+        }
+
+        #endregion
     }
 }

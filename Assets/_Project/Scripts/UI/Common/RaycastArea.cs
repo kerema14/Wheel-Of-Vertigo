@@ -11,6 +11,13 @@ namespace WheelOfVertigo.UI.Common
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class RaycastArea : Graphic
     {
-        protected override void OnPopulateMesh(VertexHelper vh) => vh.Clear();
+        #region Protected Methods
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+        }
+
+        #endregion
     }
 }

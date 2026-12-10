@@ -11,6 +11,8 @@ namespace WheelOfVertigo.Core.Data
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Game Config", fileName = "game_config")]
     public class GameConfig : ScriptableObject
     {
+        #region Fields
+
         [Header("Zones")]
         [Tooltip("The type of every zone that none of the zone types below claims.")]
         [SerializeField] private ZoneDefinition _defaultZone;
@@ -35,12 +37,31 @@ namespace WheelOfVertigo.Core.Data
         [Tooltip("How many continues one run can buy. 0 turns continues off.")]
         [SerializeField, Min(0)] private int _maxContinuesPerRun = 10;
 
-        public int Seed => _seed;
+        #endregion
 
-        public ZoneRules CreateRules() => new ZoneRules(_zones, _defaultZone, _rewardGrowthPerZone);
+        #region Properties
 
-        public Wallet CreateWallet(IWalletStorage storage) => new Wallet(storage, _wallet);
+        public int Seed { get { return _seed; } }
 
-        public ContinueRules CreateContinueRules() => new ContinueRules(_continueCurrency, _continuePrices, _maxContinuesPerRun);
+        #endregion
+
+        #region Public Methods
+
+        public ZoneRules CreateRules()
+        {
+            return new ZoneRules(_zones, _defaultZone, _rewardGrowthPerZone);
+        }
+
+        public Wallet CreateWallet(IWalletStorage storage)
+        {
+            return new Wallet(storage, _wallet);
+        }
+
+        public ContinueRules CreateContinueRules()
+        {
+            return new ContinueRules(_continueCurrency, _continuePrices, _maxContinuesPerRun);
+        }
+
+        #endregion
     }
 }

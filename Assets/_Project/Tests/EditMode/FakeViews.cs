@@ -14,24 +14,44 @@ namespace WheelOfVertigo.Tests
     /// <summary>An animation's completion callback, held until the test finishes the animation.</summary>
     internal sealed class PendingAnimation
     {
+        #region Fields
+
         private Action _onComplete;
 
-        public bool IsPlaying => _onComplete != null;
+        #endregion
 
-        public void Start(Action onComplete) => _onComplete = onComplete ?? (() => { });
+        #region Properties
+
+        public bool IsPlaying { get { return _onComplete != null; } }
+
+        #endregion
+
+        #region Public Methods
+
+        public void Start(Action onComplete)
+        {
+            _onComplete = onComplete ?? (() => { });
+        }
 
         public void Finish()
         {
-            if (!IsPlaying) throw new InvalidOperationException("The animation isn't playing.");
+            if (!IsPlaying)
+            {
+                throw new InvalidOperationException("The animation isn't playing.");
+            }
 
             Action onComplete = _onComplete;
             _onComplete = null;
             onComplete();
         }
+
+        #endregion
     }
 
     internal sealed class FakeWheelView : IWheelView
     {
+        #region Properties
+
         public PendingAnimation Spin { get; } = new PendingAnimation();
         public PendingAnimation Bomb { get; } = new PendingAnimation();
         public PendingAnimation TierChange { get; } = new PendingAnimation();
@@ -40,11 +60,24 @@ namespace WheelOfVertigo.Tests
         public int SpinCount { get; private set; }
         public int SpunTo { get; private set; }
 
-        public void Bind(Wheel wheel) => BoundWheel = wheel;
+        #endregion
 
-        public void SetSpinInteractable(bool interactable) => SpinInteractable = interactable;
+        #region Public Methods
 
-        public RectTransform GetSliceIcon(int sliceIndex) => null;
+        public void Bind(Wheel wheel)
+        {
+            BoundWheel = wheel;
+        }
+
+        public void SetSpinInteractable(bool interactable)
+        {
+            SpinInteractable = interactable;
+        }
+
+        public RectTransform GetSliceIcon(int sliceIndex)
+        {
+            return null;
+        }
 
         public void PlaySpin(int sliceIndex, Action onComplete)
         {
@@ -57,48 +90,88 @@ namespace WheelOfVertigo.Tests
         {
         }
 
-        public void PlayBomb(int sliceIndex, Action onComplete) => Bomb.Start(onComplete);
+        public void PlayBomb(int sliceIndex, Action onComplete)
+        {
+            Bomb.Start(onComplete);
+        }
 
         // The real wheel swaps while it is hidden, halfway through; finishing the fake swaps and then shows.
-        public void PlayTierChange(Action onHidden, Action onComplete) => TierChange.Start(() =>
+        public void PlayTierChange(Action onHidden, Action onComplete)
         {
-            onHidden();
-            onComplete();
-        });
+            TierChange.Start(() =>
+            {
+                onHidden();
+                onComplete();
+            });
+        }
 
         public void PlayRefresh()
         {
         }
+
+        #endregion
     }
 
     internal sealed class FakeZoneBarView : IZoneBarView
     {
+        #region Properties
+
         public int Zone { get; private set; }
         public bool Animated { get; private set; }
+
+        #endregion
+
+        #region Public Methods
 
         public void ShowZone(int zone, bool animate)
         {
             Zone = zone;
             Animated = animate;
         }
+
+        #endregion
     }
 
     internal sealed class FakeZoneInfoView : IZoneInfoView
     {
+        #region Properties
+
         public int Zone { get; private set; }
 
-        public void Show(int currentZone) => Zone = currentZone;
+        #endregion
+
+        #region Public Methods
+
+        public void Show(int currentZone)
+        {
+            Zone = currentZone;
+        }
+
+        #endregion
     }
 
     internal sealed class FakeRewardPanelView : IRewardPanelView
     {
+        #region Fields
+
         private readonly Dictionary<RewardDefinition, FakeRewardEntryView> _entries = new Dictionary<RewardDefinition, FakeRewardEntryView>();
+
+        #endregion
+
+        #region Properties
 
         public bool ExitInteractable { get; private set; }
         public int ClearCount { get; private set; }
-        public int EntryCount => _entries.Count;
+        public int EntryCount { get { return _entries.Count; } }
 
-        public void SetExitInteractable(bool interactable) => ExitInteractable = interactable;
+        #endregion
+
+        #region Public Methods
+
+        public void SetExitInteractable(bool interactable)
+        {
+            ExitInteractable = interactable;
+        }
 
         public IRewardEntryView GetOrCreateEntry(RewardDefinition reward)
         {
@@ -107,6 +180,7 @@ namespace WheelOfVertigo.Tests
                 entry = new FakeRewardEntryView();
                 _entries.Add(reward, entry);
             }
+
             return entry;
         }
 
@@ -117,52 +191,102 @@ namespace WheelOfVertigo.Tests
         }
 
         /// <summary>The amount the reward's row shows, or null when it has no row.</summary>
-        public int? GetShownAmount(RewardDefinition reward) =>
-            _entries.TryGetValue(reward, out FakeRewardEntryView entry) ? entry.Amount : (int?)null;
+        public int? GetShownAmount(RewardDefinition reward)
+        {
+            if (_entries.TryGetValue(reward, out FakeRewardEntryView entry))
+            {
+                return entry.Amount;
+            }
+
+            return null;
+        }
+
+        #endregion
     }
 
     internal sealed class FakeRewardEntryView : IRewardEntryView
     {
+        #region Properties
+
         public int Amount { get; private set; }
 
-        public RectTransform IconRect => null;
+        public RectTransform IconRect { get { return null; } }
 
-        public void Bind(Sprite icon, int amount) => Amount = amount;
+        #endregion
 
-        public void AnimateAmount(int amount) => Amount = amount;
+        #region Public Methods
+
+        public void Bind(Sprite icon, int amount)
+        {
+            Amount = amount;
+        }
+
+        public void AnimateAmount(int amount)
+        {
+            Amount = amount;
+        }
 
         public void Punch()
         {
         }
+
+        #endregion
     }
 
     internal sealed class FakeRewardFlyAnimator : IRewardFlyAnimator
     {
+        #region Properties
+
         public PendingAnimation Fly { get; } = new PendingAnimation();
 
-        public void Play(Sprite icon, int amount, RectTransform from, RectTransform to, Action onIconArrived, Action onComplete) =>
+        #endregion
+
+        #region Public Methods
+
+        public void Play(Sprite icon, int amount, RectTransform from, RectTransform to, Action onIconArrived, Action onComplete)
+        {
             Fly.Start(() =>
             {
                 onIconArrived();
                 onComplete();
             });
+        }
+
+        #endregion
     }
 
     internal sealed class FakeWalletView : IWalletView
     {
+        #region Properties
+
         public int AnimateCount { get; private set; }
 
-        public void AnimateBalances(Wallet wallet) => AnimateCount++;
+        #endregion
+
+        #region Public Methods
+
+        public void AnimateBalances(Wallet wallet)
+        {
+            AnimateCount++;
+        }
+
+        #endregion
     }
 
     internal abstract class FakePopupView : IPopupView
     {
+        #region Properties
+
         public bool IsShown { get; protected set; }
 
         /// <summary>When set, Hide waits for the test to finish <see cref="Hiding"/>, like a popup animating out.</summary>
         public bool WaitsToHide { get; set; }
 
         public PendingAnimation Hiding { get; } = new PendingAnimation();
+
+        #endregion
+
+        #region Public Methods
 
         public void Hide(Action onHidden = null)
         {
@@ -171,16 +295,28 @@ namespace WheelOfVertigo.Tests
                 IsShown = false;
                 onHidden?.Invoke();
             });
-            if (!WaitsToHide) Hiding.Finish();
+
+            if (!WaitsToHide)
+            {
+                Hiding.Finish();
+            }
         }
+
+        #endregion
     }
 
     internal sealed class FakeBombPopupView : FakePopupView, IBombPopupView
     {
+        #region Properties
+
         public int Price { get; private set; }
         public int Balance { get; private set; }
         public int ContinuesLeft { get; private set; }
         public bool CanContinue { get; private set; }
+
+        #endregion
+
+        #region Public Methods
 
         public void Show(RewardDefinition currency, int price, int balance, int continuesLeft, bool canContinue)
         {
@@ -190,40 +326,66 @@ namespace WheelOfVertigo.Tests
             CanContinue = canContinue;
             IsShown = true;
         }
+
+        #endregion
     }
 
     internal sealed class FakeExitConfirmPopupView : FakePopupView, IExitConfirmPopupView
     {
+        #region Properties
+
         public int RewardCount { get; private set; }
+
+        #endregion
+
+        #region Public Methods
 
         public void Show(int rewardCount)
         {
             RewardCount = rewardCount;
             IsShown = true;
         }
+
+        #endregion
     }
 
     internal sealed class FakeUnlockPopupView : FakePopupView, IUnlockPopupView
     {
+        #region Properties
+
         public RewardDefinition Reward { get; private set; }
 
-        public RectTransform IconRect => null;
+        public RectTransform IconRect { get { return null; } }
+
+        #endregion
+
+        #region Public Methods
 
         public void Show(RewardDefinition reward)
         {
             Reward = reward;
             IsShown = true;
         }
+
+        #endregion
     }
 
     internal sealed class FakeCashOutPopupView : FakePopupView, ICashOutPopupView
     {
+        #region Properties
+
         public IReadOnlyList<RewardStack> Rewards { get; private set; }
+
+        #endregion
+
+        #region Public Methods
 
         public void Show(IReadOnlyList<RewardStack> rewards)
         {
             Rewards = rewards;
             IsShown = true;
         }
+
+        #endregion
     }
 }

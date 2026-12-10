@@ -9,12 +9,29 @@ namespace WheelOfVertigo.UI.Cheats
     /// </summary>
     public sealed class CheatSlicePicker : ISlicePicker
     {
+        #region Fields
+
         private readonly ISlicePicker _picker;
+
+        #endregion
+
+        #region Properties
 
         /// <summary>The slice the next spin lands on, or null to pick normally. Used up by that spin.</summary>
         public int? Forced { get; set; }
 
-        public CheatSlicePicker(ISlicePicker picker) => _picker = picker;
+        #endregion
+
+        #region Constructors
+
+        public CheatSlicePicker(ISlicePicker picker)
+        {
+            _picker = picker;
+        }
+
+        #endregion
+
+        #region Public Methods
 
         public int Pick(Wheel wheel)
         {
@@ -27,6 +44,8 @@ namespace WheelOfVertigo.UI.Cheats
             Forced = null;
             return _picker.Pick(wheel);
         }
+
+        #endregion
     }
 }
 #endif

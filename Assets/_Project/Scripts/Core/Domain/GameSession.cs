@@ -16,14 +16,22 @@ namespace WheelOfVertigo.Core.Domain
 
     public readonly struct SpinResult
     {
+        #region Properties
+
         public int SliceIndex { get; }
         public WheelSlice Slice { get; }
+
+        #endregion
+
+        #region Constructors
 
         public SpinResult(int sliceIndex, WheelSlice slice)
         {
             SliceIndex = sliceIndex;
             Slice = slice;
         }
+
+        #endregion
     }
 
     /// <summary>
@@ -32,14 +40,28 @@ namespace WheelOfVertigo.Core.Domain
     /// </summary>
     public sealed class GameSession : ISpinLanding
     {
+        #region Constants
+
         /// <summary>How many of the zone's guaranteed reward one claim adds to the run.</summary>
-        public const int UnlockAmount = 1;
+        public const int UNLOCK_AMOUNT = 1;
+
+        #endregion
+
+        #region Fields
 
         private readonly IWheelFactory _wheelFactory;
         private readonly ISlicePicker _picker;
         private SpinResult _pendingResult;
 
+        #endregion
+
+        #region Events
+
         public event Action<SessionState> StateChanged;
+
+        #endregion
+
+        #region Properties
 
         public ZoneRules Rules { get; }
         public ContinueRules ContinueRules { get; }
@@ -47,16 +69,29 @@ namespace WheelOfVertigo.Core.Domain
         public RewardInventory Inventory { get; } = new RewardInventory();
         public Zone CurrentZone { get; private set; }
         public SessionState State { get; private set; }
-        public int ContinuesUsed { get; private set; }   // in the current run
 
-        public bool CanSpin => State == SessionState.Ready;
+        /// <summary>Continues bought in the current run. A restart sets it back to 0.</summary>
+        public int ContinuesUsed { get; private set; }
+
+        public bool CanSpin { get { return State == SessionState.Ready; } }
+
         // The brief allows leaving only in safe and super zones, so walking away can't be used to dodge the bomb.
-        public bool CanLeave => State == SessionState.Ready && !CurrentZone.Wheel.CanBust;
+        public bool CanLeave { get { return State == SessionState.Ready && !CurrentZone.Wheel.CanBust; } }
 
-        public int ContinuesLeft => ContinueRules.MaxPerRun - ContinuesUsed;
-        public int ContinuePrice => ContinueRules.GetPrice(ContinuesUsed);
-        public bool CanContinue =>
-            State == SessionState.Busted && ContinuesLeft > 0 && Wallet.CanAfford(ContinueRules.Currency, ContinuePrice);
+        public int ContinuesLeft { get { return ContinueRules.MaxPerRun - ContinuesUsed; } }
+        public int ContinuePrice { get { return ContinueRules.GetPrice(ContinuesUsed); } }
+
+        public bool CanContinue
+        {
+            get
+            {
+                return State == SessionState.Busted && ContinuesLeft > 0 && Wallet.CanAfford(ContinueRules.Currency, ContinuePrice);
+            }
+        }
+
+        #endregion
+
+        #region Constructors
 
         public GameSession(ZoneRules rules, IWheelFactory wheelFactory, ISlicePicker picker, Wallet wallet, ContinueRules continueRules)
         {
@@ -65,13 +100,20 @@ namespace WheelOfVertigo.Core.Domain
             _picker = picker ?? throw new ArgumentNullException(nameof(picker));
             Wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
             ContinueRules = continueRules ?? throw new ArgumentNullException(nameof(continueRules));
+
             if (!wallet.Holds(continueRules.Currency))
+            {
                 throw new ArgumentException(
                     $"Continues cost {continueRules.Currency.name}, which the wallet doesn't keep.", nameof(continueRules));
+            }
 
-            CurrentZone = CreateZone(ZoneRules.FirstZone);
+            CurrentZone = CreateZone(ZoneRules.FIRST_ZONE);
             State = SessionState.Ready;
         }
+
+        #endregion
+
+        #region Public Methods
 
         /// <summary>Picks the slice the wheel will land on. The result is applied by <see cref="ResolveSpin"/>.</summary>
         public SpinResult Spin()
@@ -132,7 +174,7 @@ namespace WheelOfVertigo.Core.Domain
         {
             EnsureState(SessionState.Unlocking, nameof(ClaimUnlock));
 
-            Inventory.Add(CurrentZone.Unlock, UnlockAmount);
+            Inventory.Add(CurrentZone.Unlock, UNLOCK_AMOUNT);
             SetState(SessionState.Ready);
             return CurrentZone.Unlock;
         }
@@ -144,9 +186,11 @@ namespace WheelOfVertigo.Core.Domain
         public void Continue()
         {
             if (!CanContinue)
+            {
                 throw new InvalidOperationException(
                     $"Can't continue while {State}, with {ContinuesUsed} of {ContinueRules.MaxPerRun} continues used " +
                     $"and {Wallet.GetBalance(ContinueRules.Currency)} {ContinueRules.Currency.name} for a price of {ContinuePrice}.");
+            }
 
             Wallet.Spend(ContinueRules.Currency, ContinuePrice);
             ContinuesUsed++;
@@ -160,13 +204,19 @@ namespace WheelOfVertigo.Core.Domain
         public IReadOnlyList<RewardStack> CashOut()
         {
             if (!CanLeave)
+            {
                 throw new InvalidOperationException(
                     $"Can't leave at zone {CurrentZone.Index} while {State}: leaving needs an idle wheel without a bomb.");
+            }
 
             IReadOnlyList<RewardStack> rewards = Inventory.Snapshot();
             foreach (RewardStack stack in rewards)
+            {
                 if (Wallet.Holds(stack.Reward))
+                {
                     Wallet.Add(stack.Reward, stack.Amount);
+                }
+            }
 
             SetState(SessionState.CashedOut);
             return rewards;
@@ -177,9 +227,13 @@ namespace WheelOfVertigo.Core.Domain
         {
             Inventory.Clear();
             ContinuesUsed = 0;
-            CurrentZone = CreateZone(ZoneRules.FirstZone);
+            CurrentZone = CreateZone(ZoneRules.FIRST_ZONE);
             SetState(SessionState.Ready);
         }
+
+        #endregion
+
+        #region Private Methods
 
         private Zone CreateZone(int index)
         {
@@ -190,7 +244,9 @@ namespace WheelOfVertigo.Core.Domain
         private void EnsureState(SessionState expected, string action)
         {
             if (State != expected)
+            {
                 throw new InvalidOperationException($"{action} needs the session to be {expected}, but it is {State}.");
+            }
         }
 
         private void SetState(SessionState state)
@@ -198,5 +254,7 @@ namespace WheelOfVertigo.Core.Domain
             State = state;
             StateChanged?.Invoke(state);
         }
+
+        #endregion
     }
 }

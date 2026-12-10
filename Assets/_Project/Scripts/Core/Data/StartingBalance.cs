@@ -7,8 +7,21 @@ namespace WheelOfVertigo.Core.Data
     [Serializable]
     public struct StartingBalance
     {
+        #region Fields
+
         [SerializeField] private RewardDefinition _currency;
         [SerializeField, Min(0)] private int _amount;
+
+        #endregion
+
+        #region Properties
+
+        public RewardDefinition Currency { get { return _currency; } }
+        public int Amount { get { return _amount; } }
+
+        #endregion
+
+        #region Constructors
 
         public StartingBalance(RewardDefinition currency, int amount)
         {
@@ -16,7 +29,6 @@ namespace WheelOfVertigo.Core.Data
             _amount = amount;
         }
 
-        public RewardDefinition Currency => _currency;
-        public int Amount => _amount;
+        #endregion
     }
 }

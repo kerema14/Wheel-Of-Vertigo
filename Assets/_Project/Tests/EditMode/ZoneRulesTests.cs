@@ -7,6 +7,8 @@ namespace WheelOfVertigo.Tests
 {
     public class ZoneRulesTests
     {
+        #region Fields
+
         private TestZones _zones;
         private ZoneDefinition _normal;
         private ZoneDefinition _safe;
@@ -14,6 +16,10 @@ namespace WheelOfVertigo.Tests
         private RewardDefinition _rifle;
         private RewardDefinition _knife;
         private ZoneRules _rules;
+
+        #endregion
+
+        #region Public Methods
 
         [SetUp]
         public void SetUp()
@@ -28,7 +34,10 @@ namespace WheelOfVertigo.Tests
         }
 
         [TearDown]
-        public void TearDown() => _zones.DestroyAll();
+        public void TearDown()
+        {
+            _zones.DestroyAll();
+        }
 
         [TestCase(1, "normal")]
         [TestCase(4, "normal")]
@@ -154,5 +163,7 @@ namespace WheelOfVertigo.Tests
 
             Assert.Throws<ArgumentException>(() => _rules.NextZoneOf(1, stranger));
         }
+
+        #endregion
     }
 }

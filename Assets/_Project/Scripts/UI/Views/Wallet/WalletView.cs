@@ -13,9 +13,15 @@ namespace WheelOfVertigo.UI.Views
     /// </summary>
     public sealed class WalletView : MonoBehaviour, IWalletView
     {
+        #region Fields
+
         [SerializeField] private RewardEntryView _entryPrefab;
 
         private readonly Dictionary<RewardDefinition, RewardEntryView> _entries = new Dictionary<RewardDefinition, RewardEntryView>();
+
+        #endregion
+
+        #region Public Methods
 
         /// <summary>Adds a row for each of the wallet's currencies, showing its balance.</summary>
         public void Initialize(Wallet wallet)
@@ -32,7 +38,11 @@ namespace WheelOfVertigo.UI.Views
         public void AnimateBalances(Wallet wallet)
         {
             foreach (KeyValuePair<RewardDefinition, RewardEntryView> pair in _entries)
+            {
                 pair.Value.AnimateAmount(wallet.GetBalance(pair.Key));
+            }
         }
+
+        #endregion
     }
 }

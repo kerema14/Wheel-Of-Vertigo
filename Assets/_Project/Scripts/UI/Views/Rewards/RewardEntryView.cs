@@ -11,9 +11,15 @@ namespace WheelOfVertigo.UI.Views
     /// <summary>An icon with an amount. Used by the rewards panel and the cash-out popup.</summary>
     public sealed class RewardEntryView : MonoBehaviour, IRewardEntryView
     {
-        private const string ContentName = "ui_rect_reward_entry_content";
-        private const string IconName = "ui_image_reward_entry_icon_value";
-        private const string AmountName = "ui_text_reward_entry_amount_value";
+        #region Constants
+
+        private const string CONTENT_NAME = "ui_rect_reward_entry_content";
+        private const string ICON_NAME = "ui_image_reward_entry_icon_value";
+        private const string AMOUNT_NAME = "ui_text_reward_entry_amount_value";
+
+        #endregion
+
+        #region Fields
 
         [SerializeField, Min(0.05f)] private float _countDuration = 0.5f;
         [SerializeField] private Ease _countEase = Ease.OutQuad;
@@ -35,7 +41,32 @@ namespace WheelOfVertigo.UI.Views
         private int _shownAmount;
         private Tween _countTween;
 
-        public RectTransform IconRect => _icon.rectTransform;
+        #endregion
+
+        #region Properties
+
+        public RectTransform IconRect { get { return _icon.rectTransform; } }
+
+        #endregion
+
+        #region Unity Methods
+
+        private void OnDisable()
+        {
+            _countTween?.Kill();
+            _content.DOKill(true);
+        }
+
+        private void OnValidate()
+        {
+            transform.AssignIfFound(ref _content, CONTENT_NAME);
+            transform.AssignIfFound(ref _icon, ICON_NAME);
+            transform.AssignIfFound(ref _amount, AMOUNT_NAME);
+        }
+
+        #endregion
+
+        #region Public Methods
 
         public void Bind(Sprite icon, int amount)
         {
@@ -63,23 +94,16 @@ namespace WheelOfVertigo.UI.Views
             _content.DOPunchScale(Vector3.one * _punchStrength, _punchDuration, _punchVibrato, _punchElasticity);
         }
 
+        #endregion
+
+        #region Private Methods
+
         private void SetShownAmount(int amount)
         {
             _shownAmount = amount;
             _amount.text = AmountFormatter.Format(amount);
         }
 
-        private void OnDisable()
-        {
-            _countTween?.Kill();
-            _content.DOKill(true);
-        }
-
-        private void OnValidate()
-        {
-            transform.AssignIfFound(ref _content, ContentName);
-            transform.AssignIfFound(ref _icon, IconName);
-            transform.AssignIfFound(ref _amount, AmountName);
-        }
+        #endregion
     }
 }

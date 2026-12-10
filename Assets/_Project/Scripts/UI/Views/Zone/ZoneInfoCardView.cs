@@ -13,12 +13,18 @@ namespace WheelOfVertigo.UI.Views
     /// </summary>
     public sealed class ZoneInfoCardView : MonoBehaviour
     {
-        private const string ContentName = "ui_rect_zone_info_card_content";
-        private const string ZoneTextName = "ui_text_zone_info_card_zone_value";
-        private const string RewardName = "ui_rect_zone_info_card_reward";
-        private const string RewardIconName = "ui_image_zone_info_card_reward_value";
+        #region Constants
 
-        private const int LoopForever = -1;   // DOTween's loop count for a loop that never ends
+        private const string CONTENT_NAME = "ui_rect_zone_info_card_content";
+        private const string ZONE_TEXT_NAME = "ui_text_zone_info_card_zone_value";
+        private const string REWARD_NAME = "ui_rect_zone_info_card_reward";
+        private const string REWARD_ICON_NAME = "ui_image_zone_info_card_reward_value";
+
+        private const int LOOP_FOREVER = -1;   // DOTween's loop count for a loop that never ends
+
+        #endregion
+
+        #region Fields
 
         [Tooltip("The zone type this card is about.")]
         [SerializeField] private ZoneDefinition _zone;
@@ -32,7 +38,32 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private RectTransform _reward;
         [SerializeField] private Image _rewardIcon;
 
-        public ZoneDefinition Zone => _zone;
+        #endregion
+
+        #region Properties
+
+        public ZoneDefinition Zone { get { return _zone; } }
+
+        #endregion
+
+        #region Unity Methods
+
+        private void OnDisable()
+        {
+            _content.DOKill();
+        }
+
+        private void OnValidate()
+        {
+            transform.AssignIfFound(ref _content, CONTENT_NAME);
+            transform.AssignIfFound(ref _zoneText, ZONE_TEXT_NAME);
+            transform.AssignIfFound(ref _reward, REWARD_NAME);
+            transform.AssignIfFound(ref _rewardIcon, REWARD_ICON_NAME);
+        }
+
+        #endregion
+
+        #region Public Methods
 
         public void Show(int zone, Sprite reward = null)
         {
@@ -49,17 +80,11 @@ namespace WheelOfVertigo.UI.Views
             _content.localScale = Vector3.one;
 
             if (highlighted)
-                _content.DOScale(Vector3.one * _pulseScale, _pulseDuration).SetEase(_pulseEase).SetLoops(LoopForever, LoopType.Yoyo);
+            {
+                _content.DOScale(Vector3.one * _pulseScale, _pulseDuration).SetEase(_pulseEase).SetLoops(LOOP_FOREVER, LoopType.Yoyo);
+            }
         }
 
-        private void OnDisable() => _content.DOKill();
-
-        private void OnValidate()
-        {
-            transform.AssignIfFound(ref _content, ContentName);
-            transform.AssignIfFound(ref _zoneText, ZoneTextName);
-            transform.AssignIfFound(ref _reward, RewardName);
-            transform.AssignIfFound(ref _rewardIcon, RewardIconName);
-        }
+        #endregion
     }
 }

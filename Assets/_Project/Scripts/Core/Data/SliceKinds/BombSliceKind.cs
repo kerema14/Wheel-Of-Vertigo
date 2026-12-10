@@ -7,13 +7,30 @@ namespace WheelOfVertigo.Core.Data
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Slice Kinds/Bomb", fileName = "slice_kind_bomb")]
     public sealed class BombSliceKind : SliceKind
     {
+        #region Fields
+
         [SerializeField] private Sprite _icon;
 
-        public override bool BustsRun => true;
+        #endregion
 
-        public override WheelSlice CreateSlice(SliceData data, int zone, ZoneRules rules) =>
-            new WheelSlice(this, null, 0, _icon, string.Empty);
+        #region Properties
 
-        public override void Land(WheelSlice slice, ISpinLanding run) => run.Bust();
+        public override bool BustsRun { get { return true; } }
+
+        #endregion
+
+        #region Public Methods
+
+        public override WheelSlice CreateSlice(SliceData data, int zone, ZoneRules rules)
+        {
+            return new WheelSlice(this, null, 0, _icon, string.Empty);
+        }
+
+        public override void Land(WheelSlice slice, ISpinLanding run)
+        {
+            run.Bust();
+        }
+
+        #endregion
     }
 }

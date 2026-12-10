@@ -10,6 +10,8 @@ namespace WheelOfVertigo.UI.Views
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Wheel Spin Settings", fileName = "wheel_spin_settings")]
     public class WheelSpinSettings : ScriptableObject
     {
+        #region Fields
+
         [Header("Spin")]
         [SerializeField, Min(0.5f)] private float _spinDuration = 4f;
         [SerializeField, Min(1)] private int _fullTurns = 4;
@@ -46,26 +48,32 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField, Min(0.05f)] private float _tierChangeGrowDuration = 0.35f;
         [SerializeField] private Ease _tierChangeGrowEase = Ease.OutBack;
 
-        public float SpinDuration => _spinDuration;
-        public int FullTurns => _fullTurns;
-        public Ease SpinEase => _spinEase;
-        public float LandingJitter => _landingJitter;
-        public float IndicatorTickAngle => _indicatorTickAngle;
-        public float IndicatorTickDuration => _indicatorTickDuration;
-        public Ease IndicatorTickEase => _indicatorTickEase;
-        public int SlicePunchVibrato => _slicePunchVibrato;
-        public float SlicePunchElasticity => _slicePunchElasticity;
-        public float WinPunchScale => _winPunchScale;
-        public float WinPunchDuration => _winPunchDuration;
-        public float RefreshPunchScale => _refreshPunchScale;
-        public float RefreshPunchDuration => _refreshPunchDuration;
-        public float RefreshPunchStagger => _refreshPunchStagger;
-        public float BombShakeDuration => _bombShakeDuration;
-        public float BombShakeStrength => _bombShakeStrength;
-        public int BombShakeVibrato => _bombShakeVibrato;
-        public float TierChangeShrinkDuration => _tierChangeShrinkDuration;
-        public Ease TierChangeShrinkEase => _tierChangeShrinkEase;
-        public float TierChangeGrowDuration => _tierChangeGrowDuration;
-        public Ease TierChangeGrowEase => _tierChangeGrowEase;
+        #endregion
+
+        #region Properties
+
+        public float SpinDuration { get { return _spinDuration; } }
+        public int FullTurns { get { return _fullTurns; } }
+        public Ease SpinEase { get { return _spinEase; } }
+        public float LandingJitter { get { return _landingJitter; } }
+        public float IndicatorTickAngle { get { return _indicatorTickAngle; } }
+        public float IndicatorTickDuration { get { return _indicatorTickDuration; } }
+        public Ease IndicatorTickEase { get { return _indicatorTickEase; } }
+        public int SlicePunchVibrato { get { return _slicePunchVibrato; } }
+        public float SlicePunchElasticity { get { return _slicePunchElasticity; } }
+        public float WinPunchScale { get { return _winPunchScale; } }
+        public float WinPunchDuration { get { return _winPunchDuration; } }
+        public float RefreshPunchScale { get { return _refreshPunchScale; } }
+        public float RefreshPunchDuration { get { return _refreshPunchDuration; } }
+        public float RefreshPunchStagger { get { return _refreshPunchStagger; } }
+        public float BombShakeDuration { get { return _bombShakeDuration; } }
+        public float BombShakeStrength { get { return _bombShakeStrength; } }
+        public int BombShakeVibrato { get { return _bombShakeVibrato; } }
+        public float TierChangeShrinkDuration { get { return _tierChangeShrinkDuration; } }
+        public Ease TierChangeShrinkEase { get { return _tierChangeShrinkEase; } }
+        public float TierChangeGrowDuration { get { return _tierChangeGrowDuration; } }
+        public Ease TierChangeGrowEase { get { return _tierChangeGrowEase; } }
+
+        #endregion
     }
 }

@@ -10,8 +10,14 @@ namespace WheelOfVertigo.UI.Views
     /// <summary>Shown when the player leaves the run: a summary of what they walked away with.</summary>
     public sealed class CashOutPopupView : PopupView, ICashOutPopupView
     {
-        private const string CollectButtonName = "ui_button_popup_cash_out_collect";
-        private const string ListName = "ui_rect_popup_cash_out_list";
+        #region Constants
+
+        private const string COLLECT_BUTTON_NAME = "ui_button_popup_cash_out_collect";
+        private const string LIST_NAME = "ui_rect_popup_cash_out_list";
+
+        #endregion
+
+        #region Fields
 
         [SerializeField] private RewardEntryView _entryPrefab;
 
@@ -21,46 +27,82 @@ namespace WheelOfVertigo.UI.Views
 
         private readonly List<RewardEntryView> _entries = new List<RewardEntryView>();
 
-        protected override string PopupId => "cash_out";
+        #endregion
 
-        public void Show(IReadOnlyList<RewardStack> rewards)
+        #region Properties
+
+        protected override string PopupId { get { return "cash_out"; } }
+
+        #endregion
+
+        #region Unity Methods
+
+        private void OnEnable()
         {
-            for (int i = 0; i < rewards.Count; i++)
-            {
-                if (i == _entries.Count)
-                    _entries.Add(Instantiate(_entryPrefab, _list));
-
-                _entries[i].gameObject.SetActive(true);
-                _entries[i].Bind(rewards[i].Reward.Icon, rewards[i].Amount);
-            }
-
-            for (int i = rewards.Count; i < _entries.Count; i++)
-                _entries[i].gameObject.SetActive(false);
-
-            Show();
+            _collectButton.onClick.AddListener(HandleCollectClicked);
         }
-
-        protected override void OnShow()
-        {
-            foreach (RewardEntryView entry in _entries)
-                if (entry.gameObject.activeSelf)
-                    entry.PlayAppear();
-        }
-
-        private void OnEnable() => _collectButton.onClick.AddListener(HandleCollectClicked);
 
         private void OnDisable()
         {
             _collectButton.onClick.RemoveListener(HandleCollectClicked);
         }
 
-        private void HandleCollectClicked() => Bus.Publish(new CollectRequestedEvent());
-
         protected override void OnValidate()
         {
             base.OnValidate();
-            transform.AssignIfFound(ref _collectButton, CollectButtonName);
-            transform.AssignIfFound(ref _list, ListName);
+            transform.AssignIfFound(ref _collectButton, COLLECT_BUTTON_NAME);
+            transform.AssignIfFound(ref _list, LIST_NAME);
         }
+
+        #endregion
+
+        #region Public Methods
+
+        public void Show(IReadOnlyList<RewardStack> rewards)
+        {
+            for (int i = 0; i < rewards.Count; i++)
+            {
+                if (i == _entries.Count)
+                {
+                    _entries.Add(Instantiate(_entryPrefab, _list));
+                }
+
+                _entries[i].gameObject.SetActive(true);
+                _entries[i].Bind(rewards[i].Reward.Icon, rewards[i].Amount);
+            }
+
+            for (int i = rewards.Count; i < _entries.Count; i++)
+            {
+                _entries[i].gameObject.SetActive(false);
+            }
+
+            Show();
+        }
+
+        #endregion
+
+        #region Protected Methods
+
+        protected override void OnShow()
+        {
+            foreach (RewardEntryView entry in _entries)
+            {
+                if (entry.gameObject.activeSelf)
+                {
+                    entry.PlayAppear();
+                }
+            }
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        private void HandleCollectClicked()
+        {
+            Bus.Publish(new CollectRequestedEvent());
+        }
+
+        #endregion
     }
 }

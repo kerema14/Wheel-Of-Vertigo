@@ -8,10 +8,20 @@ namespace WheelOfVertigo.Tests
 {
     public class WheelFactoryTests
     {
-        private const int BaseAmount = 100;
+        #region Constants
+
+        private const int BASE_AMOUNT = 100;
+
+        #endregion
+
+        #region Fields
 
         private TestZones _zones;
         private RewardDefinition _cash;
+
+        #endregion
+
+        #region Public Methods
 
         [SetUp]
         public void SetUp()
@@ -21,7 +31,10 @@ namespace WheelOfVertigo.Tests
         }
 
         [TearDown]
-        public void TearDown() => _zones.DestroyAll();
+        public void TearDown()
+        {
+            _zones.DestroyAll();
+        }
 
         [Test]
         public void Constructor_AcceptsOneBombOnTheDefaultWheelAndNoneOnSpecialWheels()
@@ -46,8 +59,8 @@ namespace WheelOfVertigo.Tests
             AssertRejects("safe_wheel", () => new WheelFactory(rules));
         }
 
-        [TestCase(WheelConfig.SliceCount - 1)]
-        [TestCase(WheelConfig.SliceCount + 1)]
+        [TestCase(WheelConfig.SLICE_COUNT - 1)]
+        [TestCase(WheelConfig.SLICE_COUNT + 1)]
         public void Constructor_RejectsAWheelThatDoesNotMatchTheArt(int sliceCount)
         {
             ZoneRules rules = CreateRules(Slices(bombs: 1), Slices(bombs: 0, sliceCount));
@@ -59,7 +72,7 @@ namespace WheelOfVertigo.Tests
         public void Constructor_RejectsARewardSliceWithoutAReward()
         {
             SliceData[] slices = Slices(bombs: 0);
-            slices[3] = _zones.RewardSlice(null, BaseAmount);
+            slices[3] = _zones.RewardSlice(null, BASE_AMOUNT);
             ZoneRules rules = CreateRules(Slices(bombs: 1), slices);
 
             AssertRejects("safe_wheel", () => new WheelFactory(rules));
@@ -79,7 +92,7 @@ namespace WheelOfVertigo.Tests
         public void Constructor_RejectsASliceWithoutAKind()
         {
             SliceData[] slices = Slices(bombs: 0);
-            slices[3] = new SliceData(null, _cash, BaseAmount);
+            slices[3] = new SliceData(null, _cash, BASE_AMOUNT);
             ZoneRules rules = CreateRules(Slices(bombs: 1), slices);
 
             AssertRejects("safe_wheel", () => new WheelFactory(rules));
@@ -128,6 +141,10 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual("x1.5K", wheel.Slices[1].Label);
         }
 
+        #endregion
+
+        #region Private Methods
+
         /// <summary>A normal zone every 2nd zone and a safe zone every 5th, each with its own wheel.</summary>
         private ZoneRules CreateRules(SliceData[] normalSlices, SliceData[] safeSlices)
         {
@@ -137,11 +154,14 @@ namespace WheelOfVertigo.Tests
         }
 
         /// <summary><paramref name="count"/> slices: <paramref name="bombs"/> bombs first, then cash rewards.</summary>
-        private SliceData[] Slices(int bombs, int count = WheelConfig.SliceCount)
+        private SliceData[] Slices(int bombs, int count = WheelConfig.SLICE_COUNT)
         {
             var slices = new SliceData[count];
             for (int i = 0; i < count; i++)
-                slices[i] = i < bombs ? _zones.BombSlice() : _zones.RewardSlice(_cash, BaseAmount);
+            {
+                slices[i] = i < bombs ? _zones.BombSlice() : _zones.RewardSlice(_cash, BASE_AMOUNT);
+            }
+
             return slices;
         }
 
@@ -150,5 +170,7 @@ namespace WheelOfVertigo.Tests
             var error = Assert.Throws<ArgumentException>(create);
             StringAssert.Contains(assetName, error.Message, "the error should name the asset to fix");
         }
+
+        #endregion
     }
 }

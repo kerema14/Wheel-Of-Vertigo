@@ -14,11 +14,17 @@ namespace WheelOfVertigo.UI.Cheats
     /// </summary>
     public sealed class CheatMenu : MonoBehaviour
     {
-        private const float ReferenceHeight = 1080f;   // the menu is laid out at 1080p and scaled to the screen
-        private const float Margin = 24f;
-        private const float PanelWidth = 460f;
-        private const float PanelTop = 270f;           // below the zone info cards, over the wallet
-        private static readonly float[] Speeds = { 0.25f, 1f, 3f };
+        #region Constants
+
+        private const float REFERENCE_HEIGHT = 1080f;   // the menu is laid out at 1080p and scaled to the screen
+        private const float MARGIN = 24f;
+        private const float PANEL_WIDTH = 460f;
+        private const float PANEL_TOP = 270f;           // below the zone info cards, over the wallet
+        private static readonly float[] SPEEDS = { 0.25f, 1f, 3f };
+
+        #endregion
+
+        #region Fields
 
         private GamePresenter _presenter;
         private CheatSlicePicker _picker;
@@ -33,11 +39,40 @@ namespace WheelOfVertigo.UI.Cheats
         private GUIStyle _panel;
         private Texture2D _panelBackground;
 
-        /// <param name="picker">The picker the presenter's session was built with.</param>
-        public void Initialize(GamePresenter presenter, CheatSlicePicker picker)
+        #endregion
+
+        #region Unity Methods
+
+        private void OnGUI()
         {
-            _presenter = presenter;
-            _picker = picker;
+            if (_presenter == null)
+            {
+                return;
+            }
+
+            CreateStyles();
+
+            float scale = Screen.height / REFERENCE_HEIGHT;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+
+            // Keep clear of notches: IMGUI's y runs down from the top, the safe area's runs up from the bottom.
+            Rect safe = Screen.safeArea;
+            float right = safe.xMax / scale - MARGIN;
+            float bottom = (Screen.height - safe.yMin) / scale - MARGIN;
+
+            if (GUI.Button(new Rect(right - 200f, bottom - 64f, 200f, 64f), _open ? "CLOSE" : "CHEATS", _button))
+            {
+                _open = !_open;
+            }
+
+            if (!_open)
+            {
+                return;
+            }
+
+            GUILayout.BeginArea(new Rect(right - PANEL_WIDTH, PANEL_TOP, PANEL_WIDTH, bottom - 64f - MARGIN - PANEL_TOP), _panel);
+            DrawPanel();
+            GUILayout.EndArea();
         }
 
         private void OnDestroy()
@@ -47,27 +82,20 @@ namespace WheelOfVertigo.UI.Cheats
             Destroy(_panelBackground);
         }
 
-        private void OnGUI()
+        #endregion
+
+        #region Public Methods
+
+        /// <param name="picker">The picker the presenter's session was built with.</param>
+        public void Initialize(GamePresenter presenter, CheatSlicePicker picker)
         {
-            if (_presenter == null) return;
-            CreateStyles();
-
-            float scale = Screen.height / ReferenceHeight;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-
-            // Keep clear of notches: IMGUI's y runs down from the top, the safe area's runs up from the bottom.
-            Rect safe = Screen.safeArea;
-            float right = safe.xMax / scale - Margin;
-            float bottom = (Screen.height - safe.yMin) / scale - Margin;
-
-            if (GUI.Button(new Rect(right - 200f, bottom - 64f, 200f, 64f), _open ? "CLOSE" : "CHEATS", _button))
-                _open = !_open;
-            if (!_open) return;
-
-            GUILayout.BeginArea(new Rect(right - PanelWidth, PanelTop, PanelWidth, bottom - 64f - Margin - PanelTop), _panel);
-            DrawPanel();
-            GUILayout.EndArea();
+            _presenter = presenter;
+            _picker = picker;
         }
+
+        #endregion
+
+        #region Private Methods
 
         private void DrawPanel()
         {
@@ -81,7 +109,10 @@ namespace WheelOfVertigo.UI.Cheats
 
             GUILayout.Space(8f);
             if (GUILayout.Button("Add this wheel's rewards", _button))
+            {
                 _presenter.CheatAddWheelRewards();
+            }
+
             DrawWallet();
 
             GUI.enabled = true;
@@ -94,9 +125,15 @@ namespace WheelOfVertigo.UI.Cheats
             GUILayout.BeginHorizontal();
             _zoneField = GUILayout.TextField(_zoneField, 4, _field, GUILayout.Width(120f));
             if (GUILayout.Button("Go", _button) && int.TryParse(_zoneField, out int target))
+            {
                 _presenter.CheatSkipTo(target, _picker);
+            }
+
             if (GUILayout.Button("+1", _button))
+            {
                 _presenter.CheatSkipTo(session.CurrentZone.Index + 1, _picker);
+            }
+
             GUILayout.EndHorizontal();
 
             // One button per special zone type, so a new type (a Mega Zone, say) shows up here by itself.
@@ -105,8 +142,11 @@ namespace WheelOfVertigo.UI.Cheats
             {
                 int next = session.Rules.NextZoneOf(session.CurrentZone.Index + 1, special);
                 if (GUILayout.Button($"{ShortName(special, "zone_")} {next}", _button))
+                {
                     _presenter.CheatSkipTo(next, _picker);
+                }
             }
+
             GUILayout.EndHorizontal();
         }
 
@@ -119,7 +159,11 @@ namespace WheelOfVertigo.UI.Cheats
             {
                 GUILayout.BeginHorizontal();
                 DrawSliceButton(wheel, i);
-                if (i + 1 < wheel.SliceCount) DrawSliceButton(wheel, i + 1);
+                if (i + 1 < wheel.SliceCount)
+                {
+                    DrawSliceButton(wheel, i + 1);
+                }
+
                 GUILayout.EndHorizontal();
             }
         }
@@ -134,17 +178,25 @@ namespace WheelOfVertigo.UI.Cheats
             bool selected = _picker.Forced == index;
 
             // Tapping the chosen slice again goes back to a random landing.
-            if (GUILayout.Button(text, selected ? _selectedSliceButton : _sliceButton, GUILayout.Width(PanelWidth / 2f - 14f)))
+            if (GUILayout.Button(text, selected ? _selectedSliceButton : _sliceButton, GUILayout.Width(PANEL_WIDTH / 2f - 14f)))
+            {
                 _picker.Forced = selected ? (int?)null : index;
+            }
         }
 
         private void DrawWallet()
         {
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Wallet +1K each", _button))
+            {
                 _presenter.CheatAddToWallet(1000);
+            }
+
             if (GUILayout.Button("Empty wallet", _button))
+            {
                 _presenter.CheatEmptyWallet();
+            }
+
             GUILayout.EndHorizontal();
         }
 
@@ -152,22 +204,35 @@ namespace WheelOfVertigo.UI.Cheats
         {
             GUILayout.Label("GAME SPEED", _label);
             GUILayout.BeginHorizontal();
-            foreach (float speed in Speeds)
+            foreach (float speed in SPEEDS)
             {
                 bool selected = Mathf.Approximately(Time.timeScale, speed);
                 if (GUILayout.Button($"{speed}x", selected ? _selectedButton : _button))
+                {
                     Time.timeScale = speed;
+                }
             }
+
             GUILayout.EndHorizontal();
         }
 
-        // An asset's name without its type prefix: "zone_safe" → "safe".
-        private static string ShortName(Object asset, string prefix) =>
-            asset.name.StartsWith(prefix) ? asset.name.Substring(prefix.Length) : asset.name;
+        /// <summary>An asset's name without its type prefix: "zone_safe" becomes "safe".</summary>
+        private static string ShortName(Object asset, string prefix)
+        {
+            if (asset.name.StartsWith(prefix))
+            {
+                return asset.name.Substring(prefix.Length);
+            }
+
+            return asset.name;
+        }
 
         private void CreateStyles()
         {
-            if (_button != null) return;   // GUIStyle is a plain C# class, not a Unity object
+            if (_button != null)
+            {
+                return;   // GUIStyle is a plain C# class, not a Unity object
+            }
 
             _button = new GUIStyle(GUI.skin.button) { fontSize = 22, fixedHeight = 48f, clipping = TextClipping.Clip };
             _selectedButton = new GUIStyle(_button) { fontStyle = FontStyle.Bold };
@@ -185,6 +250,8 @@ namespace WheelOfVertigo.UI.Cheats
             _panel = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 12) };
             _panel.normal.background = _panelBackground;
         }
+
+        #endregion
     }
 }
 #endif

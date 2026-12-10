@@ -17,15 +17,27 @@ namespace WheelOfVertigo.EditorTools
     /// </summary>
     public static class UIRulesValidator
     {
-        private const string PrefabFolder = "Assets/_Project/Prefabs";
-        private const string NamePrefix = "ui_";
-        private const float AspectTolerance = 0.02f;
+        #region Constants
+
+        private const string PREFAB_FOLDER = "Assets/_Project/Prefabs";
+        private const string NAME_PREFIX = "ui_";
+        private const float ASPECT_TOLERANCE = 0.02f;
+
+        #endregion
+
+        #region Private Methods
 
         [MenuItem("Tools/Wheel Of Vertigo/Validate UI")]
-        private static void Validate() => Run(fix: false);
+        private static void Validate()
+        {
+            Run(fix: false);
+        }
 
         [MenuItem("Tools/Wheel Of Vertigo/Fix Raycast Target And Maskable")]
-        private static void Fix() => Run(fix: true);
+        private static void Fix()
+        {
+            Run(fix: true);
+        }
 
         private static void Run(bool fix)
         {
@@ -35,24 +47,37 @@ namespace WheelOfVertigo.EditorTools
             {
                 Scene scene = SceneManager.GetSceneAt(i);
                 foreach (GameObject root in scene.GetRootGameObjects())
+                {
                     issues += CheckHierarchy(root, fix, isPrefabAsset: false);
+                }
 
-                if (fix) EditorSceneManager.MarkSceneDirty(scene);
+                if (fix)
+                {
+                    EditorSceneManager.MarkSceneDirty(scene);
+                }
             }
 
-            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { PrefabFolder }))
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { PREFAB_FOLDER }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 GameObject contents = PrefabUtility.LoadPrefabContents(path);
                 issues += CheckHierarchy(contents, fix, isPrefabAsset: true);
-                if (fix) PrefabUtility.SaveAsPrefabAsset(contents, path);
+                if (fix)
+                {
+                    PrefabUtility.SaveAsPrefabAsset(contents, path);
+                }
+
                 PrefabUtility.UnloadPrefabContents(contents);
             }
 
             if (issues == 0)
+            {
                 Debug.Log("UI validation passed.");
+            }
             else
+            {
                 Debug.LogWarning($"UI validation found {issues} issue(s){(fix ? " (raycast and maskable issues were fixed)" : string.Empty)}.");
+            }
         }
 
         // A UI prefab asset opened on its own has no parent Canvas, so every RectTransform in it counts as UI.
@@ -62,29 +87,46 @@ namespace WheelOfVertigo.EditorTools
             int issues = 0;
 
             if (root.TryGetComponent(out Animator _) && root.transform is RectTransform)
+            {
                 issues += Report(root, "has an Animator on its root transform. Move it to a child.");
+            }
 
             foreach (RectTransform rect in root.GetComponentsInChildren<RectTransform>(true))
             {
-                if (!isPrefabAsset && !rect.GetComponentInParent<Canvas>(true)) continue;
+                if (!isPrefabAsset && !rect.GetComponentInParent<Canvas>(true))
+                {
+                    continue;
+                }
 
-                if (!rect.name.StartsWith(NamePrefix))
-                    issues += Report(rect.gameObject, $"name should start with \"{NamePrefix}\".");
+                if (!rect.name.StartsWith(NAME_PREFIX))
+                {
+                    issues += Report(rect.gameObject, $"name should start with \"{NAME_PREFIX}\".");
+                }
 
                 if (rect.TryGetComponent(out Graphic graphic))
+                {
                     issues += CheckGraphic(graphic, fix, checkMaskable: !isPrefabAsset);
+                }
 
                 if (rect.TryGetComponent(out Button button) && button.onClick.GetPersistentEventCount() > 0)
+                {
                     issues += Report(rect.gameObject, "has OnClick events set in the Inspector. Add listeners from code instead.");
+                }
 
                 if (rect.TryGetComponent(out LayoutGroup group) && group.enabled && HasLayoutGroupAbove(rect))
+                {
                     issues += Report(rect.gameObject, "has a layout group inside another layout group. Use anchors for one of them.");
+                }
 
                 if (rect.TryGetComponent(out GraphicRaycaster _) && rect.TryGetComponent(out Canvas canvas) && !HasClickableGraphic(canvas))
+                {
                     issues += Report(rect.gameObject, "has a GraphicRaycaster but nothing on its canvas can be clicked. Remove it.");
+                }
 
                 if (rect.TryGetComponent(out Canvas blockingCanvas) && HasBlocker(blockingCanvas) && !SortsAboveHud(blockingCanvas))
+                {
                     issues += Report(rect.gameObject, "blocks clicks to the game behind it but doesn't sort above it. Turn on Override Sorting with an order above 0.");
+                }
             }
 
             return issues;
@@ -97,7 +139,10 @@ namespace WheelOfVertigo.EditorTools
             if (graphic.raycastTarget && !NeedsRaycast(graphic))
             {
                 issues += Report(graphic.gameObject, "has Raycast Target on but nothing clickable uses it.");
-                if (fix) SetRaycastTarget(graphic, false);
+                if (fix)
+                {
+                    SetRaycastTarget(graphic, false);
+                }
             }
             else if (graphic.raycastTarget && !CanBeRaycast(graphic))
             {
@@ -107,11 +152,16 @@ namespace WheelOfVertigo.EditorTools
             if (checkMaskable && graphic is MaskableGraphic maskable && maskable.maskable && !IsUnderMask(graphic.transform))
             {
                 issues += Report(graphic.gameObject, "is Maskable but no mask above it.");
-                if (fix) SetMaskable(maskable, false);
+                if (fix)
+                {
+                    SetMaskable(maskable, false);
+                }
             }
 
             if (graphic is Image image && image.sprite)
+            {
                 issues += CheckImage(image);
+            }
 
             return issues;
         }
@@ -121,26 +171,41 @@ namespace WheelOfVertigo.EditorTools
             bool hasBorder = image.sprite.border != Vector4.zero;
 
             if (hasBorder && image.type == Image.Type.Simple)
+            {
                 return Report(image.gameObject, "uses a 9-sliced sprite as Simple. Set Image Type to Sliced.");
+            }
 
-            if (image.type != Image.Type.Simple || image.preserveAspect) return 0;
+            if (image.type != Image.Type.Simple || image.preserveAspect)
+            {
+                return 0;
+            }
 
             Rect rect = image.rectTransform.rect;
             Vector2 spriteSize = image.sprite.rect.size;
-            if (rect.height <= 0f || spriteSize.y <= 0f) return 0;
+            if (rect.height <= 0f || spriteSize.y <= 0f)
+            {
+                return 0;
+            }
 
             float rectAspect = rect.width / rect.height;
             float spriteAspect = spriteSize.x / spriteSize.y;
-            return Mathf.Abs(rectAspect / spriteAspect - 1f) > AspectTolerance
-                ? Report(image.gameObject, "is stretched. Use Preserve Aspect, a sliced sprite or the sprite's aspect.")
-                : 0;
+            if (Mathf.Abs(rectAspect / spriteAspect - 1f) > ASPECT_TOLERANCE)
+            {
+                return Report(image.gameObject, "is stretched. Use Preserve Aspect, a sliced sprite or the sprite's aspect.");
+            }
+
+            return 0;
         }
 
         // Only a Selectable's target graphic, a graphic marked as an intentional blocker, or a RaycastArea
         // (which exists only to be hit) needs raycasts.
         private static bool NeedsRaycast(Graphic graphic)
         {
-            if (graphic is RaycastArea || graphic.TryGetComponent(out RaycastBlocker _)) return true;
+            if (graphic is RaycastArea || graphic.TryGetComponent(out RaycastBlocker _))
+            {
+                return true;
+            }
+
             return graphic.TryGetComponent(out Selectable selectable) && selectable.targetGraphic == graphic;
         }
 
@@ -155,16 +220,26 @@ namespace WheelOfVertigo.EditorTools
         private static bool HasClickableGraphic(Canvas canvas)
         {
             foreach (Graphic graphic in canvas.GetComponentsInChildren<Graphic>(true))
+            {
                 if (graphic.raycastTarget && NeedsRaycast(graphic) && graphic.GetComponentInParent<Canvas>(true) == canvas)
+                {
                     return true;
+                }
+            }
+
             return false;
         }
 
         private static bool HasBlocker(Canvas canvas)
         {
             foreach (RaycastBlocker blocker in canvas.GetComponentsInChildren<RaycastBlocker>(true))
+            {
                 if (blocker.GetComponentInParent<Canvas>(true) == canvas)
+                {
                     return true;
+                }
+            }
+
             return false;
         }
 
@@ -181,16 +256,26 @@ namespace WheelOfVertigo.EditorTools
         private static bool HasLayoutGroupAbove(Transform transform)
         {
             for (Transform current = transform.parent; current; current = current.parent)
+            {
                 if (current.TryGetComponent(out LayoutGroup group) && group.enabled)
+                {
                     return true;
+                }
+            }
+
             return false;
         }
 
         private static bool IsUnderMask(Transform transform)
         {
             for (Transform current = transform.parent; current; current = current.parent)
+            {
                 if (current.TryGetComponent(out RectMask2D _) || current.TryGetComponent(out Mask _))
+                {
                     return true;
+                }
+            }
+
             return false;
         }
 
@@ -218,9 +303,14 @@ namespace WheelOfVertigo.EditorTools
         {
             var names = new List<string>();
             for (Transform current = transform; current; current = current.parent)
+            {
                 names.Add(current.name);
+            }
+
             names.Reverse();
             return string.Join("/", names);
         }
+
+        #endregion
     }
 }

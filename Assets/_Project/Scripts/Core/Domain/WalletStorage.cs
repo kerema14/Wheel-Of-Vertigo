@@ -15,10 +15,24 @@ namespace WheelOfVertigo.Core.Domain
     /// <summary>Keeps balances only while the object lives. Used by tests and by the build check, which must not touch saved data.</summary>
     public sealed class MemoryWalletStorage : IWalletStorage
     {
+        #region Fields
+
         private readonly Dictionary<RewardDefinition, int> _balances = new Dictionary<RewardDefinition, int>();
 
-        public bool TryLoad(RewardDefinition currency, out int balance) => _balances.TryGetValue(currency, out balance);
+        #endregion
 
-        public void Save(RewardDefinition currency, int balance) => _balances[currency] = balance;
+        #region Public Methods
+
+        public bool TryLoad(RewardDefinition currency, out int balance)
+        {
+            return _balances.TryGetValue(currency, out balance);
+        }
+
+        public void Save(RewardDefinition currency, int balance)
+        {
+            _balances[currency] = balance;
+        }
+
+        #endregion
     }
 }

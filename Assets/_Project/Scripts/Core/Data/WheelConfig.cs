@@ -8,10 +8,26 @@ namespace WheelOfVertigo.Core.Data
     [Serializable]
     public struct SliceData
     {
+        #region Fields
+
         [Tooltip("What the slice is and does: a slice kind asset, such as slice_kind_reward or slice_kind_bomb.")]
         [SerializeField] private SliceKind _kind;
-        [SerializeField] private RewardDefinition _reward;   // only used by kinds that give a reward
-        [SerializeField, Min(1)] private int _baseAmount;    // amount at zone 1; grows per zone
+        [Tooltip("What the slice gives. Kinds that give nothing, like the bomb, ignore it.")]
+        [SerializeField] private RewardDefinition _reward;
+        [Tooltip("How much of the reward the slice gives at zone 1. It grows every zone.")]
+        [SerializeField, Min(1)] private int _baseAmount;
+
+        #endregion
+
+        #region Properties
+
+        public SliceKind Kind { get { return _kind; } }
+        public RewardDefinition Reward { get { return _reward; } }
+        public int BaseAmount { get { return _baseAmount; } }
+
+        #endregion
+
+        #region Constructors
 
         public SliceData(SliceKind kind, RewardDefinition reward, int baseAmount)
         {
@@ -20,9 +36,7 @@ namespace WheelOfVertigo.Core.Data
             _baseAmount = baseAmount;
         }
 
-        public SliceKind Kind => _kind;
-        public RewardDefinition Reward => _reward;
-        public int BaseAmount => _baseAmount;
+        #endregion
     }
 
     /// <summary>
@@ -32,7 +46,13 @@ namespace WheelOfVertigo.Core.Data
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Wheel Config", fileName = "wheel_")]
     public class WheelConfig : ScriptableObject
     {
-        public const int SliceCount = 8;   // matches the 8 holes in the wheel art
+        #region Constants
+
+        public const int SLICE_COUNT = 8;   // the wheel art has 8 holes
+
+        #endregion
+
+        #region Fields
 
         [Header("Visuals")]
         [SerializeField] private Sprite _baseSprite;
@@ -42,13 +62,19 @@ namespace WheelOfVertigo.Core.Data
         [SerializeField] private string _subtitle = "Up To x10 Rewards";
 
         [Header("Content")]
-        [SerializeField] private SliceData[] _slices = new SliceData[SliceCount];
+        [SerializeField] private SliceData[] _slices = new SliceData[SLICE_COUNT];
 
-        public Sprite BaseSprite => _baseSprite;
-        public Sprite IndicatorSprite => _indicatorSprite;
-        public string Title => _title;
-        public Color TitleColor => _titleColor;
-        public string Subtitle => _subtitle;
-        public IReadOnlyList<SliceData> Slices => _slices;
+        #endregion
+
+        #region Properties
+
+        public Sprite BaseSprite { get { return _baseSprite; } }
+        public Sprite IndicatorSprite { get { return _indicatorSprite; } }
+        public string Title { get { return _title; } }
+        public Color TitleColor { get { return _titleColor; } }
+        public string Subtitle { get { return _subtitle; } }
+        public IReadOnlyList<SliceData> Slices { get { return _slices; } }
+
+        #endregion
     }
 }

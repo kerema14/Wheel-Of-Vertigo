@@ -8,9 +8,15 @@ namespace WheelOfVertigo.Tests
 {
     public class RewardInventoryTests
     {
+        #region Fields
+
         private RewardDefinition _cash;
         private RewardDefinition _gold;
         private RewardInventory _inventory;
+
+        #endregion
+
+        #region Public Methods
 
         [SetUp]
         public void SetUp()
@@ -69,5 +75,7 @@ namespace WheelOfVertigo.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => _inventory.Add(_cash, 0));
             Assert.Throws<ArgumentNullException>(() => _inventory.Add(null, 10));
         }
+
+        #endregion
     }
 }

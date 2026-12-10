@@ -12,9 +12,15 @@ namespace WheelOfVertigo.UI.Views
     /// </summary>
     public sealed class WheelSliceView : MonoBehaviour
     {
-        private const string ContentName = "ui_rect_wheel_slice_content";
-        private const string IconName = "ui_image_wheel_slice_icon_value";
-        private const string AmountName = "ui_text_wheel_slice_amount_value";
+        #region Constants
+
+        private const string CONTENT_NAME = "ui_rect_wheel_slice_content";
+        private const string ICON_NAME = "ui_image_wheel_slice_icon_value";
+        private const string AMOUNT_NAME = "ui_text_wheel_slice_amount_value";
+
+        #endregion
+
+        #region Fields
 
         [Tooltip("Distance from the slot's bottom edge to the icon's, with an amount under the icon and with the icon alone.")]
         [SerializeField] private float _iconBottomWithAmount = 37f;
@@ -25,7 +31,31 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private Image _icon;
         [SerializeField] private TMP_Text _amount;
 
-        public RectTransform IconRect => _icon.rectTransform;
+        #endregion
+
+        #region Properties
+
+        public RectTransform IconRect { get { return _icon.rectTransform; } }
+
+        #endregion
+
+        #region Unity Methods
+
+        private void OnDisable()
+        {
+            _content.DOKill(true);
+        }
+
+        private void OnValidate()
+        {
+            transform.AssignIfFound(ref _content, CONTENT_NAME);
+            transform.AssignIfFound(ref _icon, ICON_NAME);
+            transform.AssignIfFound(ref _amount, AMOUNT_NAME);
+        }
+
+        #endregion
+
+        #region Public Methods
 
         public void Show(Sprite icon, string label)
         {
@@ -46,13 +76,6 @@ namespace WheelOfVertigo.UI.Views
             return _content.DOPunchScale(Vector3.one * strength, duration, vibrato, elasticity);
         }
 
-        private void OnDisable() => _content.DOKill(true);
-
-        private void OnValidate()
-        {
-            transform.AssignIfFound(ref _content, ContentName);
-            transform.AssignIfFound(ref _icon, IconName);
-            transform.AssignIfFound(ref _amount, AmountName);
-        }
+        #endregion
     }
 }

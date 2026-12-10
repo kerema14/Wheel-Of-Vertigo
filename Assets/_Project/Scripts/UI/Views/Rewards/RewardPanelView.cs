@@ -11,9 +11,15 @@ namespace WheelOfVertigo.UI.Views
     /// <summary>The left panel: the rewards collected this run and the exit button.</summary>
     public sealed class RewardPanelView : MonoBehaviour, IRewardPanelView
     {
-        private const string ExitButtonName = "ui_button_rewards_exit";
-        private const string ScrollName = "ui_scroll_rewards";
-        private const string ListName = "ui_rect_rewards_list";
+        #region Constants
+
+        private const string EXIT_BUTTON_NAME = "ui_button_rewards_exit";
+        private const string SCROLL_NAME = "ui_scroll_rewards";
+        private const string LIST_NAME = "ui_rect_rewards_list";
+
+        #endregion
+
+        #region Fields
 
         [SerializeField] private RewardEntryView _entryPrefab;
 
@@ -27,10 +33,41 @@ namespace WheelOfVertigo.UI.Views
 
         private EventBus _bus;
 
-        /// <param name="bus">Where the exit button's taps are published.</param>
-        public void Initialize(EventBus bus) => _bus = bus;
+        #endregion
 
-        public void SetExitInteractable(bool interactable) => _exitButton.interactable = interactable;
+        #region Unity Methods
+
+        private void OnEnable()
+        {
+            _exitButton.onClick.AddListener(HandleExitClicked);
+        }
+
+        private void OnDisable()
+        {
+            _exitButton.onClick.RemoveListener(HandleExitClicked);
+        }
+
+        private void OnValidate()
+        {
+            transform.AssignIfFound(ref _exitButton, EXIT_BUTTON_NAME);
+            transform.AssignIfFound(ref _scroll, SCROLL_NAME);
+            transform.AssignIfFound(ref _list, LIST_NAME);
+        }
+
+        #endregion
+
+        #region Public Methods
+
+        /// <param name="bus">Where the exit button's taps are published.</param>
+        public void Initialize(EventBus bus)
+        {
+            _bus = bus;
+        }
+
+        public void SetExitInteractable(bool interactable)
+        {
+            _exitButton.interactable = interactable;
+        }
 
         /// <summary>
         /// Returns the entry for a reward, adding an empty one if it's new so flying icons have somewhere to land.
@@ -68,12 +105,19 @@ namespace WheelOfVertigo.UI.Views
             _scroll.verticalNormalizedPosition = 1f;
         }
 
-        // Moves the list just enough for the entry to be fully visible.
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>Moves the list just enough for the entry to be fully visible.</summary>
         private void ScrollTo(RewardEntryView entry)
         {
             RectTransform viewport = _scroll.viewport;
             float hiddenHeight = _list.rect.height - viewport.rect.height;
-            if (hiddenHeight <= 0f) return;
+            if (hiddenHeight <= 0f)
+            {
+                return;
+            }
 
             var entryRect = (RectTransform)entry.transform;
             float entryTop = -entryRect.anchoredPosition.y - entryRect.rect.height * (1f - entryRect.pivot.y);
@@ -81,24 +125,22 @@ namespace WheelOfVertigo.UI.Views
             float scrollTop = (1f - _scroll.verticalNormalizedPosition) * hiddenHeight;
 
             if (entryBottom > scrollTop + viewport.rect.height)
+            {
                 scrollTop = entryBottom - viewport.rect.height;
+            }
             else if (entryTop < scrollTop)
+            {
                 scrollTop = entryTop;
+            }
 
             _scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(scrollTop / hiddenHeight);
         }
 
-        private void OnEnable() => _exitButton.onClick.AddListener(HandleExitClicked);
-
-        private void OnDisable() => _exitButton.onClick.RemoveListener(HandleExitClicked);
-
-        private void HandleExitClicked() => _bus.Publish(new ExitRequestedEvent());
-
-        private void OnValidate()
+        private void HandleExitClicked()
         {
-            transform.AssignIfFound(ref _exitButton, ExitButtonName);
-            transform.AssignIfFound(ref _scroll, ScrollName);
-            transform.AssignIfFound(ref _list, ListName);
+            _bus.Publish(new ExitRequestedEvent());
         }
+
+        #endregion
     }
 }

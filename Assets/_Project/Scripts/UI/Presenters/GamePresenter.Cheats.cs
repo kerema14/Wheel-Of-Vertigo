@@ -13,10 +13,16 @@ namespace WheelOfVertigo.UI.Presenters
     /// </summary>
     public sealed partial class GamePresenter
     {
-        internal GameSession CheatSession => _session;
+        #region Properties
+
+        internal GameSession CheatSession { get { return _session; } }
 
         /// <summary>True when the wheel is idle and nothing is animating, the same moments the player could spin.</summary>
-        internal bool CheatCanAct => CanSpinNow;
+        internal bool CheatCanAct { get { return CanSpinNow; } }
+
+        #endregion
+
+        #region Internal Methods
 
         /// <summary>
         /// Wins every zone up to <paramref name="zone"/> instantly, claiming unlocks on the way. The target zone's
@@ -25,18 +31,25 @@ namespace WheelOfVertigo.UI.Presenters
         /// <param name="picker">The picker the session was built with, used to land each spin on a reward.</param>
         internal void CheatSkipTo(int zone, CheatSlicePicker picker)
         {
-            if (!CheatCanAct || zone <= _session.CurrentZone.Index) return;
+            if (!CheatCanAct || zone <= _session.CurrentZone.Index)
+            {
+                return;
+            }
 
             int? forced = picker.Forced;
             while (_session.CurrentZone.Index < zone)
             {
-                if (_session.State == SessionState.Unlocking) _session.ClaimUnlock();
+                if (_session.State == SessionState.Unlocking)
+                {
+                    _session.ClaimUnlock();
+                }
 
                 picker.Forced = FirstSafeSlice(_session.CurrentZone.Wheel);
                 _session.Spin();
                 _session.ResolveSpin();
                 _session.AdvanceZone();
             }
+
             picker.Forced = forced;
 
             ShowInventory();
@@ -46,11 +59,17 @@ namespace WheelOfVertigo.UI.Presenters
         /// <summary>Adds every reward on the current wheel, at its slice amount, to fill the reward list quickly.</summary>
         internal void CheatAddWheelRewards()
         {
-            if (!CheatCanAct) return;
+            if (!CheatCanAct)
+            {
+                return;
+            }
 
             foreach (WheelSlice slice in _session.CurrentZone.Wheel.Slices)
             {
-                if (!slice.Reward) continue;   // a slice that gives nothing, like the bomb
+                if (!slice.Reward)
+                {
+                    continue;   // a slice that gives nothing, like the bomb
+                }
 
                 int total = _session.Inventory.Add(slice.Reward, slice.Amount);
                 _rewardPanelView.GetOrCreateEntry(slice.Reward).AnimateAmount(total);
@@ -60,25 +79,42 @@ namespace WheelOfVertigo.UI.Presenters
         /// <summary>Adds <paramref name="amount"/> of every wallet currency, through the wallet like a cash-out does.</summary>
         internal void CheatAddToWallet(int amount)
         {
-            if (!CheatCanAct) return;
+            if (!CheatCanAct)
+            {
+                return;
+            }
 
             foreach (RewardDefinition currency in _session.Wallet.Currencies)
+            {
                 _session.Wallet.Add(currency, amount);
+            }
+
             _walletView.AnimateBalances(_session.Wallet);
         }
 
         /// <summary>Spends every balance down to 0, to try the bomb popup when a continue is out of reach.</summary>
         internal void CheatEmptyWallet()
         {
-            if (!CheatCanAct) return;
+            if (!CheatCanAct)
+            {
+                return;
+            }
 
             foreach (RewardDefinition currency in _session.Wallet.Currencies)
             {
                 int balance = _session.Wallet.GetBalance(currency);
-                if (balance > 0) _session.Wallet.Spend(currency, balance);
+                if (balance > 0)
+                {
+                    _session.Wallet.Spend(currency, balance);
+                }
             }
+
             _walletView.AnimateBalances(_session.Wallet);
         }
+
+        #endregion
+
+        #region Private Methods
 
         private void ShowInventory()
         {
@@ -93,11 +129,17 @@ namespace WheelOfVertigo.UI.Presenters
         private static int FirstSafeSlice(Wheel wheel)
         {
             for (int i = 0; i < wheel.SliceCount; i++)
+            {
                 if (!wheel.GetSlice(i).BustsRun)
+                {
                     return i;
+                }
+            }
 
             return 0;
         }
+
+        #endregion
     }
 }
 #endif

@@ -18,6 +18,8 @@ namespace WheelOfVertigo.UI.Presenters
     /// </summary>
     public sealed partial class GamePresenter : IDisposable
     {
+        #region Fields
+
         private readonly GameSession _session;
         private readonly IWheelView _wheelView;
         private readonly IZoneBarView _zoneBarView;
@@ -32,6 +34,22 @@ namespace WheelOfVertigo.UI.Presenters
         private readonly List<IDisposable> _subscriptions;
 
         private WheelConfig _shownWheel;
+
+        #endregion
+
+        #region Properties
+
+        /// <summary>What the presenter is showing, and so which input it accepts.</summary>
+        public PresentationPhase Phase { get; private set; }
+
+        // The session says whether the rules allow it; the phase says whether the screen is ready for it.
+        private bool CanSpinNow { get { return Phase == PresentationPhase.Idle && _session.CanSpin; } }
+
+        private bool CanLeaveNow { get { return Phase == PresentationPhase.Idle && _session.CanLeave; } }
+
+        #endregion
+
+        #region Constructors
 
         public GamePresenter(
             GameSession session,
@@ -73,29 +91,38 @@ namespace WheelOfVertigo.UI.Presenters
             _session.StateChanged += OnStateChanged;
         }
 
-        /// <summary>What the presenter is showing, and so which input it accepts.</summary>
-        public PresentationPhase Phase { get; private set; }
+        #endregion
 
-        // The session says whether the rules allow it; the phase says whether the screen is ready for it.
-        private bool CanSpinNow => Phase == PresentationPhase.Idle && _session.CanSpin;
-
-        private bool CanLeaveNow => Phase == PresentationPhase.Idle && _session.CanLeave;
+        #region Public Methods
 
         /// <summary>Shows the first run. Call it once every view is set up.</summary>
-        public void Start() => ShowNewRun();
+        public void Start()
+        {
+            ShowNewRun();
+        }
 
         /// <summary>Stops listening to the views and the session.</summary>
         public void Dispose()
         {
             foreach (IDisposable subscription in _subscriptions)
+            {
                 subscription.Dispose();
+            }
+
             _subscriptions.Clear();
             _session.StateChanged -= OnStateChanged;
         }
 
+        #endregion
+
+        #region Private Methods
+
         private void OnSpinRequested(SpinRequestedEvent _)
         {
-            if (!CanSpinNow) return;
+            if (!CanSpinNow)
+            {
+                return;
+            }
 
             SpinResult result = _session.Spin();
             SetPhase(PresentationPhase.Spinning);
@@ -109,9 +136,13 @@ namespace WheelOfVertigo.UI.Presenters
             SpinResult result = _session.ResolveSpin();
 
             if (_session.State == SessionState.Busted)
+            {
                 PlayBomb(result);
+            }
             else
+            {
                 PlayReward(result);
+            }
         }
 
         private void PlayReward(SpinResult result)
@@ -136,9 +167,13 @@ namespace WheelOfVertigo.UI.Presenters
             entry.AnimateAmount(total);
 
             if (_session.State == SessionState.Collecting)
+            {
                 AdvanceZone();
+            }
             else
+            {
                 ReturnToIdle();
+            }
         }
 
         private void AdvanceZone()
@@ -163,7 +198,11 @@ namespace WheelOfVertigo.UI.Presenters
             else
             {
                 BindCurrentWheel();
-                if (animate) _wheelView.PlayRefresh();
+                if (animate)
+                {
+                    _wheelView.PlayRefresh();
+                }
+
                 OnZoneShown();
             }
         }
@@ -180,9 +219,13 @@ namespace WheelOfVertigo.UI.Presenters
         private void OnZoneShown()
         {
             if (_session.State == SessionState.Unlocking)
+            {
                 ShowUnlockPopup();
+            }
             else
+            {
                 ReturnToIdle();
+            }
         }
 
         private void ShowUnlockPopup()
@@ -193,10 +236,13 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnClaimRequested(ClaimRequestedEvent _)
         {
-            if (Phase != PresentationPhase.UnlockPopup) return;
+            if (Phase != PresentationPhase.UnlockPopup)
+            {
+                return;
+            }
 
             RewardDefinition reward = _session.ClaimUnlock();
-            ClosePopup(_unlockPopupView, () => FlyIntoPanel(reward, GameSession.UnlockAmount, _unlockPopupView.IconRect));
+            ClosePopup(_unlockPopupView, () => FlyIntoPanel(reward, GameSession.UNLOCK_AMOUNT, _unlockPopupView.IconRect));
         }
 
         private void PlayBomb(SpinResult result)
@@ -220,7 +266,10 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnContinueRequested(ContinueRequestedEvent _)
         {
-            if (Phase != PresentationPhase.BombPopup || !_session.CanContinue) return;
+            if (Phase != PresentationPhase.BombPopup || !_session.CanContinue)
+            {
+                return;
+            }
 
             _session.Continue();
             ClosePopup(_bombPopupView, OnContinued);
@@ -235,14 +284,20 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnRestartRequested(RestartRequestedEvent _)
         {
-            if (Phase != PresentationPhase.BombPopup) return;
+            if (Phase != PresentationPhase.BombPopup)
+            {
+                return;
+            }
 
             ClosePopup(_bombPopupView, RestartRun);
         }
 
         private void OnExitRequested(ExitRequestedEvent _)
         {
-            if (!CanLeaveNow) return;
+            if (!CanLeaveNow)
+            {
+                return;
+            }
 
             SetPhase(PresentationPhase.ExitPopup);
             _exitConfirmPopupView.Show(_session.Inventory.Count);
@@ -250,14 +305,20 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnStayRequested(StayRequestedEvent _)
         {
-            if (Phase != PresentationPhase.ExitPopup) return;
+            if (Phase != PresentationPhase.ExitPopup)
+            {
+                return;
+            }
 
             ClosePopup(_exitConfirmPopupView, ReturnToIdle);
         }
 
         private void OnLeaveConfirmed(LeaveConfirmedEvent _)
         {
-            if (Phase != PresentationPhase.ExitPopup) return;
+            if (Phase != PresentationPhase.ExitPopup)
+            {
+                return;
+            }
 
             ClosePopup(_exitConfirmPopupView, ShowCashOutPopup);
         }
@@ -270,7 +331,10 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnCollectRequested(CollectRequestedEvent _)
         {
-            if (Phase != PresentationPhase.CashOutPopup) return;
+            if (Phase != PresentationPhase.CashOutPopup)
+            {
+                return;
+            }
 
             ClosePopup(_cashOutPopupView, OnCollected);
         }
@@ -301,7 +365,10 @@ namespace WheelOfVertigo.UI.Presenters
             popup.Hide(onClosed);
         }
 
-        private void ReturnToIdle() => SetPhase(PresentationPhase.Idle);
+        private void ReturnToIdle()
+        {
+            SetPhase(PresentationPhase.Idle);
+        }
 
         private void SetPhase(PresentationPhase phase)
         {
@@ -310,12 +377,17 @@ namespace WheelOfVertigo.UI.Presenters
         }
 
         // The buttons follow both the phase and the session's state, so a change to either refreshes them.
-        private void OnStateChanged(SessionState state) => RefreshInteractivity();
+        private void OnStateChanged(SessionState state)
+        {
+            RefreshInteractivity();
+        }
 
         private void RefreshInteractivity()
         {
             _wheelView.SetSpinInteractable(CanSpinNow);
             _rewardPanelView.SetExitInteractable(CanLeaveNow);
         }
+
+        #endregion
     }
 }

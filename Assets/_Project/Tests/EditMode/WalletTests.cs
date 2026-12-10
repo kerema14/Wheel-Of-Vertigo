@@ -7,14 +7,24 @@ namespace WheelOfVertigo.Tests
 {
     public class WalletTests
     {
-        private const int StartingGold = 500;
-        private const int StartingCash = 2000;
+        #region Constants
+
+        private const int STARTING_GOLD = 500;
+        private const int STARTING_CASH = 2000;
+
+        #endregion
+
+        #region Fields
 
         private TestZones _zones;
         private RewardDefinition _gold;
         private RewardDefinition _cash;
         private MemoryWalletStorage _storage;
         private Wallet _wallet;
+
+        #endregion
+
+        #region Public Methods
 
         [SetUp]
         public void SetUp()
@@ -27,13 +37,16 @@ namespace WheelOfVertigo.Tests
         }
 
         [TearDown]
-        public void TearDown() => _zones.DestroyAll();
+        public void TearDown()
+        {
+            _zones.DestroyAll();
+        }
 
         [Test]
         public void NewPlayer_StartsWithTheStartingBalances()
         {
-            Assert.AreEqual(StartingGold, _wallet.GetBalance(_gold));
-            Assert.AreEqual(StartingCash, _wallet.GetBalance(_cash));
+            Assert.AreEqual(STARTING_GOLD, _wallet.GetBalance(_gold));
+            Assert.AreEqual(STARTING_CASH, _wallet.GetBalance(_cash));
             CollectionAssert.AreEqual(new[] { _gold, _cash }, _wallet.Currencies, "the config's order, for the HUD");
         }
 
@@ -45,7 +58,7 @@ namespace WheelOfVertigo.Tests
             Wallet wallet = CreateWallet();
 
             Assert.AreEqual(42, wallet.GetBalance(_gold));
-            Assert.AreEqual(StartingCash, wallet.GetBalance(_cash), "nothing saved for cash yet");
+            Assert.AreEqual(STARTING_CASH, wallet.GetBalance(_cash), "nothing saved for cash yet");
         }
 
         [Test]
@@ -56,22 +69,22 @@ namespace WheelOfVertigo.Tests
 
             Wallet nextLaunch = CreateWallet();
 
-            Assert.AreEqual(StartingGold + 100, nextLaunch.GetBalance(_gold));
-            Assert.AreEqual(StartingCash - 500, nextLaunch.GetBalance(_cash));
+            Assert.AreEqual(STARTING_GOLD + 100, nextLaunch.GetBalance(_gold));
+            Assert.AreEqual(STARTING_CASH - 500, nextLaunch.GetBalance(_cash));
         }
 
         [Test]
         public void CanAfford_IncludesTheWholeBalance()
         {
-            Assert.IsTrue(_wallet.CanAfford(_gold, StartingGold));
-            Assert.IsFalse(_wallet.CanAfford(_gold, StartingGold + 1));
+            Assert.IsTrue(_wallet.CanAfford(_gold, STARTING_GOLD));
+            Assert.IsFalse(_wallet.CanAfford(_gold, STARTING_GOLD + 1));
         }
 
         [Test]
         public void Spend_ThrowsWhenTheBalanceIsTooLow()
         {
-            Assert.Throws<InvalidOperationException>(() => _wallet.Spend(_gold, StartingGold + 1));
-            Assert.AreEqual(StartingGold, _wallet.GetBalance(_gold), "a refused spend leaves the balance alone");
+            Assert.Throws<InvalidOperationException>(() => _wallet.Spend(_gold, STARTING_GOLD + 1));
+            Assert.AreEqual(STARTING_GOLD, _wallet.GetBalance(_gold), "a refused spend leaves the balance alone");
         }
 
         [TestCase(0)]
@@ -80,7 +93,7 @@ namespace WheelOfVertigo.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => _wallet.Add(_gold, amount));
             Assert.Throws<ArgumentOutOfRangeException>(() => _wallet.Spend(_gold, amount));
-            Assert.AreEqual(StartingGold, _wallet.GetBalance(_gold));
+            Assert.AreEqual(STARTING_GOLD, _wallet.GetBalance(_gold));
         }
 
         [Test]
@@ -114,7 +127,15 @@ namespace WheelOfVertigo.Tests
             Assert.Throws<ArgumentException>(() => new Wallet(_storage, new[] { new StartingBalance(_gold, -1) }));
         }
 
-        private Wallet CreateWallet() =>
-            new Wallet(_storage, new[] { new StartingBalance(_gold, StartingGold), new StartingBalance(_cash, StartingCash) });
+        #endregion
+
+        #region Private Methods
+
+        private Wallet CreateWallet()
+        {
+            return new Wallet(_storage, new[] { new StartingBalance(_gold, STARTING_GOLD), new StartingBalance(_cash, STARTING_CASH) });
+        }
+
+        #endregion
     }
 }

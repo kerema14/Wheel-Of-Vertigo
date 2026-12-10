@@ -204,6 +204,17 @@ These follow Unity's *Optimize your game performance for mobile, XR, and the web
 - The zone bar has two strips that slide together: the plain numbers behind, and a strip masked to the current-zone frame with each zone's panel and current-zone number colour. The next zone's colours wipe in with the motion instead of switching when it stops.
 - Reward icon textures are capped at 256 px, since they never draw larger than about 110 px.
 
+## Code standard
+
+Every script under `Assets/_Project`, tests included, follows the same rules:
+
+- **Naming.** Constants are `SCREAMING_SNAKE_CASE`, and so are `static readonly` values that never change. Private fields are `_camelCase`. Everything else is PascalCase, enum values included, as in .NET.
+- **Block bodies.** Every method, constructor and property accessor has a block body instead of `=>`. Every `if`, `else`, `for`, `foreach` and `while` has braces. Lambdas passed as arguments stay lambdas.
+- **Comments.** They say why, not what. A type or member gets a `/// <summary>` only when its name doesn't tell the whole story, and Inspector fields explain themselves with `[Tooltip]`.
+- **Regions.** Classes and structs group their members in this order, leaving out empty groups: Constants, Fields, Events, Properties, Constructors, Unity Methods, Public Methods, Internal Methods, Protected Methods, Private Methods, Nested Types.
+  - Unity Methods holds the messages Unity calls, in lifecycle order (`Awake`, `OnEnable`, `Start`, `Update`, `OnGUI`, `OnDisable`, `OnDestroy`), with the Editor-only `OnValidate` last.
+  - Interfaces, enums and the empty input-event structs have nothing to group, so they have no regions.
+
 ## Project layout
 
 ```

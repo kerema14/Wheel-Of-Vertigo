@@ -15,6 +15,8 @@ namespace WheelOfVertigo.UI.Installers
     /// </summary>
     public sealed partial class GameInstaller : MonoBehaviour
     {
+        #region Fields
+
         [SerializeField] private GameConfig _config;
 
         [Tooltip("Mobile runs at 30 fps unless told otherwise, which makes the spin and the fly-in icons judder.")]
@@ -34,6 +36,10 @@ namespace WheelOfVertigo.UI.Installers
 
         private GamePresenter _presenter;
 
+        #endregion
+
+        #region Unity Methods
+
         private void Awake()
         {
             Application.targetFrameRate = _targetFrameRate;
@@ -45,7 +51,7 @@ namespace WheelOfVertigo.UI.Installers
             WrapPickerForCheats(ref picker);
             var session = new GameSession(rules, new WheelFactory(rules), picker, wallet, _config.CreateContinueRules());
 
-            // The views with buttons publish on the bus; the others get the data they show.
+            // Views with buttons only publish on the bus; the others are given the data they display.
             _wheelView.Initialize(bus);
             _rewardPanelView.Initialize(bus);
             _bombPopupView.Initialize(bus);
@@ -73,19 +79,28 @@ namespace WheelOfVertigo.UI.Installers
             AddCheatMenu();
         }
 
-        // Implemented in GameInstaller.Cheats.cs, which only compiles in the Editor and development builds.
-        // In a release build these methods have no body, so the compiler removes the calls.
-        partial void WrapPickerForCheats(ref ISlicePicker picker);
-
-        partial void AddCheatMenu();
-
         // Start runs after every view's Awake, so the views are laid out before the first run is shown.
-        private void Start() => _presenter.Start();
+        private void Start()
+        {
+            _presenter.Start();
+        }
 
         private void OnDestroy()
         {
             // When Awake throws on bad config data, there is no presenter to dispose.
             _presenter?.Dispose();
         }
+
+        #endregion
+
+        #region Private Methods
+
+        // Implemented in GameInstaller.Cheats.cs, which only compiles in the Editor and development builds.
+        // In a release build these methods have no body, so the compiler removes the calls.
+        partial void WrapPickerForCheats(ref ISlicePicker picker);
+
+        partial void AddCheatMenu();
+
+        #endregion
     }
 }

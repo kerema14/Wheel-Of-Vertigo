@@ -15,12 +15,18 @@ namespace WheelOfVertigo.UI.Views
     /// </summary>
     public sealed class BombPopupView : PopupView, IBombPopupView
     {
-        private const string RestartButtonName = "ui_button_popup_bomb_restart";
-        private const string ContinueButtonName = "ui_button_popup_bomb_continue";
-        private const string ContinueIconName = "ui_image_button_popup_bomb_continue_icon_value";
-        private const string ContinuePriceName = "ui_text_button_popup_bomb_continue_price_value";
-        private const string MessageName = "ui_text_popup_bomb_message_value";
-        private const string IconName = "ui_image_popup_bomb_icon";
+        #region Constants
+
+        private const string RESTART_BUTTON_NAME = "ui_button_popup_bomb_restart";
+        private const string CONTINUE_BUTTON_NAME = "ui_button_popup_bomb_continue";
+        private const string CONTINUE_ICON_NAME = "ui_image_button_popup_bomb_continue_icon_value";
+        private const string CONTINUE_PRICE_NAME = "ui_text_button_popup_bomb_continue_price_value";
+        private const string MESSAGE_NAME = "ui_text_popup_bomb_message_value";
+        private const string ICON_NAME = "ui_image_popup_bomb_icon";
+
+        #endregion
+
+        #region Fields
 
         [Header("Icon shake")]
         [Tooltip("Waits for the popup to grow in before the bomb icon shakes.")]
@@ -38,32 +44,15 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private TMP_Text _message;
         [SerializeField] private RectTransform _icon;
 
-        protected override string PopupId => "bomb";
+        #endregion
 
-        /// <param name="continuesLeft">How many more continues the run may buy, to explain a disabled Continue button.</param>
-        public void Show(RewardDefinition currency, int price, int balance, int continuesLeft, bool canContinue)
-        {
-            _continueIcon.sprite = currency.Icon;
-            _continuePrice.text = AmountFormatter.Format(price);
-            _continueButton.interactable = canContinue;
+        #region Properties
 
-            string have = $"{AmountFormatter.Format(balance)} {currency.DisplayName}";
-            if (canContinue)
-                _message.text = $"Pay to keep your rewards and spin this zone again.\nYou have {have}.";
-            else if (continuesLeft == 0)
-                _message.text = "No continues left this run.\nRestarting loses the rewards you collected.";
-            else
-                _message.text = $"Not enough {currency.DisplayName} to continue: you have {have}.\nRestarting loses the rewards you collected.";
+        protected override string PopupId { get { return "bomb"; } }
 
-            Show();
-        }
+        #endregion
 
-        protected override void OnShow()
-        {
-            _icon.DOKill(true);
-            _icon.DOShakeRotation(_iconShakeDuration, Vector3.forward * _iconShakeAngle, _iconShakeVibrato)
-                .SetDelay(_iconShakeDelay);
-        }
+        #region Unity Methods
 
         private void OnEnable()
         {
@@ -78,19 +67,70 @@ namespace WheelOfVertigo.UI.Views
             _icon.DOKill(true);
         }
 
-        private void HandleRestartClicked() => Bus.Publish(new RestartRequestedEvent());
-
-        private void HandleContinueClicked() => Bus.Publish(new ContinueRequestedEvent());
-
         protected override void OnValidate()
         {
             base.OnValidate();
-            transform.AssignIfFound(ref _restartButton, RestartButtonName);
-            transform.AssignIfFound(ref _continueButton, ContinueButtonName);
-            transform.AssignIfFound(ref _continueIcon, ContinueIconName);
-            transform.AssignIfFound(ref _continuePrice, ContinuePriceName);
-            transform.AssignIfFound(ref _message, MessageName);
-            transform.AssignIfFound(ref _icon, IconName);
+            transform.AssignIfFound(ref _restartButton, RESTART_BUTTON_NAME);
+            transform.AssignIfFound(ref _continueButton, CONTINUE_BUTTON_NAME);
+            transform.AssignIfFound(ref _continueIcon, CONTINUE_ICON_NAME);
+            transform.AssignIfFound(ref _continuePrice, CONTINUE_PRICE_NAME);
+            transform.AssignIfFound(ref _message, MESSAGE_NAME);
+            transform.AssignIfFound(ref _icon, ICON_NAME);
         }
+
+        #endregion
+
+        #region Public Methods
+
+        /// <param name="continuesLeft">How many more continues the run may buy, to explain a disabled Continue button.</param>
+        public void Show(RewardDefinition currency, int price, int balance, int continuesLeft, bool canContinue)
+        {
+            _continueIcon.sprite = currency.Icon;
+            _continuePrice.text = AmountFormatter.Format(price);
+            _continueButton.interactable = canContinue;
+
+            string have = $"{AmountFormatter.Format(balance)} {currency.DisplayName}";
+            if (canContinue)
+            {
+                _message.text = $"Pay to keep your rewards and spin this zone again.\nYou have {have}.";
+            }
+            else if (continuesLeft == 0)
+            {
+                _message.text = "No continues left this run.\nRestarting loses the rewards you collected.";
+            }
+            else
+            {
+                _message.text = $"Not enough {currency.DisplayName} to continue: you have {have}.\nRestarting loses the rewards you collected.";
+            }
+
+            Show();
+        }
+
+        #endregion
+
+        #region Protected Methods
+
+        protected override void OnShow()
+        {
+            _icon.DOKill(true);
+            _icon.DOShakeRotation(_iconShakeDuration, Vector3.forward * _iconShakeAngle, _iconShakeVibrato)
+                .SetDelay(_iconShakeDelay);
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        private void HandleRestartClicked()
+        {
+            Bus.Publish(new RestartRequestedEvent());
+        }
+
+        private void HandleContinueClicked()
+        {
+            Bus.Publish(new ContinueRequestedEvent());
+        }
+
+        #endregion
     }
 }

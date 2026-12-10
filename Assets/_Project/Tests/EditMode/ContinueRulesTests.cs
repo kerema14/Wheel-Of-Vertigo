@@ -7,8 +7,14 @@ namespace WheelOfVertigo.Tests
 {
     public class ContinueRulesTests
     {
+        #region Fields
+
         private TestZones _zones;
         private RewardDefinition _gold;
+
+        #endregion
+
+        #region Public Methods
 
         [SetUp]
         public void SetUp()
@@ -18,7 +24,10 @@ namespace WheelOfVertigo.Tests
         }
 
         [TearDown]
-        public void TearDown() => _zones.DestroyAll();
+        public void TearDown()
+        {
+            _zones.DestroyAll();
+        }
 
         [Test]
         public void GetPrice_FollowsTheListThenRepeatsTheLastPrice()
@@ -56,5 +65,7 @@ namespace WheelOfVertigo.Tests
         {
             Assert.Throws<ArgumentException>(() => new ContinueRules(_gold, new[] { 100 }, -1));
         }
+
+        #endregion
     }
 }

@@ -13,12 +13,18 @@ namespace WheelOfVertigo.Tests
     /// </summary>
     public class GamePresenterTests
     {
-        private const int RewardSlice = 0;
-        private const int BombSlice = WheelConfig.SliceCount - 1;   // the normal wheel's last slice
-        private const int BaseAmount = 100;
-        private const int StartingGold = 1000;
-        private const int MaxContinues = 3;
-        private static readonly int[] ContinuePrices = { 100, 200 };
+        #region Constants
+
+        private const int REWARD_SLICE = 0;
+        private const int BOMB_SLICE = WheelConfig.SLICE_COUNT - 1;   // the normal wheel's last slice
+        private const int BASE_AMOUNT = 100;
+        private const int STARTING_GOLD = 1000;
+        private const int MAX_CONTINUES = 3;
+        private static readonly int[] CONTINUE_PRICES = { 100, 200 };
+
+        #endregion
+
+        #region Fields
 
         private TestZones _zones;
         private RewardDefinition _cash;
@@ -40,6 +46,10 @@ namespace WheelOfVertigo.Tests
         private FakeCashOutPopupView _cashOutPopup;
         private GamePresenter _presenter;
 
+        #endregion
+
+        #region Public Methods
+
         [SetUp]
         public void SetUp()
         {
@@ -56,9 +66,9 @@ namespace WheelOfVertigo.Tests
             _picker = new FixedSlicePicker();
             _wallet = new Wallet(
                 new MemoryWalletStorage(),
-                new[] { new StartingBalance(_cash, 0), new StartingBalance(_gold, StartingGold) });
+                new[] { new StartingBalance(_cash, 0), new StartingBalance(_gold, STARTING_GOLD) });
             _session = new GameSession(
-                rules, new WheelFactory(rules), _picker, _wallet, new ContinueRules(_gold, ContinuePrices, MaxContinues));
+                rules, new WheelFactory(rules), _picker, _wallet, new ContinueRules(_gold, CONTINUE_PRICES, MAX_CONTINUES));
 
             _bus = new EventBus();
             _wheel = new FakeWheelView();
@@ -113,7 +123,7 @@ namespace WheelOfVertigo.Tests
         [Test]
         public void WonReward_FliesIntoThePanelBeforeTheBarMovesOn()
         {
-            _picker.Next = RewardSlice;
+            _picker.Next = REWARD_SLICE;
             _bus.Publish(new SpinRequestedEvent());
             _wheel.Spin.Finish();
 
@@ -137,7 +147,7 @@ namespace WheelOfVertigo.Tests
             WinZones(1);
             int collected = _session.Inventory.GetAmount(_cash);
 
-            _picker.Next = BombSlice;
+            _picker.Next = BOMB_SLICE;
             _bus.Publish(new SpinRequestedEvent());
             _wheel.Spin.Finish();
             Assert.IsFalse(_bombPopup.IsShown, "the popup waits for the bomb animation");
@@ -146,9 +156,9 @@ namespace WheelOfVertigo.Tests
 
             Assert.IsTrue(_bombPopup.IsShown);
             Assert.AreEqual(PresentationPhase.BombPopup, _presenter.Phase);
-            Assert.AreEqual(ContinuePrices[0], _bombPopup.Price);
-            Assert.AreEqual(StartingGold, _bombPopup.Balance);
-            Assert.AreEqual(MaxContinues, _bombPopup.ContinuesLeft);
+            Assert.AreEqual(CONTINUE_PRICES[0], _bombPopup.Price);
+            Assert.AreEqual(STARTING_GOLD, _bombPopup.Balance);
+            Assert.AreEqual(MAX_CONTINUES, _bombPopup.ContinuesLeft);
             Assert.IsTrue(_bombPopup.CanContinue);
             Assert.AreEqual(collected, _rewardPanel.GetShownAmount(_cash));
         }
@@ -162,7 +172,7 @@ namespace WheelOfVertigo.Tests
             _bus.Publish(new ContinueRequestedEvent());
             _bus.Publish(new ContinueRequestedEvent());
 
-            Assert.AreEqual(StartingGold - ContinuePrices[0], _wallet.GetBalance(_gold), "a double tap pays once");
+            Assert.AreEqual(STARTING_GOLD - CONTINUE_PRICES[0], _wallet.GetBalance(_gold), "a double tap pays once");
             Assert.IsFalse(_bombPopup.IsShown);
             Assert.AreEqual(1, _walletView.AnimateCount);
             Assert.AreEqual(2, _session.CurrentZone.Index);
@@ -172,7 +182,7 @@ namespace WheelOfVertigo.Tests
         [Test]
         public void ContinueRequest_IsIgnoredWhenTheWalletCannotPay()
         {
-            _wallet.Spend(_gold, StartingGold);
+            _wallet.Spend(_gold, STARTING_GOLD);
             Bust();
             Assert.IsFalse(_bombPopup.CanContinue);
 
@@ -386,18 +396,25 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(0, _wheel.SpinCount);
         }
 
+        #endregion
+
+        #region Private Methods
+
         private WheelConfig CreateWheel(string name, int bombs)
         {
-            var slices = new SliceData[WheelConfig.SliceCount];
+            var slices = new SliceData[WheelConfig.SLICE_COUNT];
             for (int i = 0; i < slices.Length; i++)
-                slices[i] = i < slices.Length - bombs ? _zones.RewardSlice(_cash, BaseAmount) : _zones.BombSlice();
+            {
+                slices[i] = i < slices.Length - bombs ? _zones.RewardSlice(_cash, BASE_AMOUNT) : _zones.BombSlice();
+            }
+
             return _zones.CreateWheel(name, slices);
         }
 
         /// <summary>Lands a spin on a reward and lets the spin and the fly-in finish. The next zone's animations are left to the test.</summary>
         private void WinSpin()
         {
-            _picker.Next = RewardSlice;
+            _picker.Next = REWARD_SLICE;
             _bus.Publish(new SpinRequestedEvent());
             _wheel.Spin.Finish();
             _fly.Fly.Finish();
@@ -409,7 +426,11 @@ namespace WheelOfVertigo.Tests
             for (int i = 0; i < count; i++)
             {
                 WinSpin();
-                if (_wheel.TierChange.IsPlaying) _wheel.TierChange.Finish();
+                if (_wheel.TierChange.IsPlaying)
+                {
+                    _wheel.TierChange.Finish();
+                }
+
                 if (_unlockPopup.IsShown)
                 {
                     _bus.Publish(new ClaimRequestedEvent());
@@ -421,10 +442,12 @@ namespace WheelOfVertigo.Tests
         /// <summary>Lands a spin on the bomb and lets the bomb animation finish. Only normal zones have a bomb.</summary>
         private void Bust()
         {
-            _picker.Next = BombSlice;
+            _picker.Next = BOMB_SLICE;
             _bus.Publish(new SpinRequestedEvent());
             _wheel.Spin.Finish();
             _wheel.Bomb.Finish();
         }
+
+        #endregion
     }
 }

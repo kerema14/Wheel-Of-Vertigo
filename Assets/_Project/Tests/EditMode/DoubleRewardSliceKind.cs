@@ -9,11 +9,24 @@ namespace WheelOfVertigo.Tests
     /// </summary>
     internal sealed class DoubleRewardSliceKind : SliceKind
     {
-        public override bool BustsRun => false;
+        #region Properties
 
-        public override WheelSlice CreateSlice(SliceData data, int zone, ZoneRules rules) =>
-            new WheelSlice(this, data.Reward, data.BaseAmount, data.Reward.Icon, "x2");
+        public override bool BustsRun { get { return false; } }
 
-        public override void Land(WheelSlice slice, ISpinLanding run) => run.WinReward(slice.Reward, slice.Amount * 2);
+        #endregion
+
+        #region Public Methods
+
+        public override WheelSlice CreateSlice(SliceData data, int zone, ZoneRules rules)
+        {
+            return new WheelSlice(this, data.Reward, data.BaseAmount, data.Reward.Icon, "x2");
+        }
+
+        public override void Land(WheelSlice slice, ISpinLanding run)
+        {
+            run.WinReward(slice.Reward, slice.Amount * 2);
+        }
+
+        #endregion
     }
 }

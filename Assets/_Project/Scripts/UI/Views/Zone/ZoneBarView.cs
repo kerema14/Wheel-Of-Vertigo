@@ -18,10 +18,16 @@ namespace WheelOfVertigo.UI.Views
     /// </summary>
     public sealed class ZoneBarView : MonoBehaviour, IZoneBarView
     {
-        private const string ContentName = "ui_rect_zone_bar_content";
-        private const string CurrentContentName = "ui_rect_zone_bar_current_content";
-        private const string CurrentPanelName = "ui_image_zone_bar_current_value";
-        private const string NextPanelName = "ui_image_zone_bar_next_value";
+        #region Constants
+
+        private const string CONTENT_NAME = "ui_rect_zone_bar_content";
+        private const string CURRENT_CONTENT_NAME = "ui_rect_zone_bar_current_content";
+        private const string CURRENT_PANEL_NAME = "ui_image_zone_bar_current_value";
+        private const string NEXT_PANEL_NAME = "ui_image_zone_bar_next_value";
+
+        #endregion
+
+        #region Fields
 
         [SerializeField, Min(1f)] private float _cellWidth = 90f;
         [SerializeField, Min(0.05f)] private float _slideDuration = 0.45f;
@@ -38,12 +44,55 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private ZoneBarItemView[] _currentItems = Array.Empty<ZoneBarItemView>();
 
         private ZoneRules _rules;
-        private int _zone = ZoneRules.FirstZone;
+        private int _zone = ZoneRules.FIRST_ZONE;
         private Tween _slideTween;
 
-        private int CentreIndex => _items.Length / 2;
+        #endregion
 
-        public void Initialize(ZoneRules rules) => _rules = rules;
+        #region Properties
+
+        private int CentreIndex { get { return _items.Length / 2; } }
+
+        #endregion
+
+        #region Unity Methods
+
+        private void Awake()
+        {
+            LayoutCells();
+        }
+
+        private void OnDisable()
+        {
+            _slideTween?.Kill();
+        }
+
+        private void OnValidate()
+        {
+            transform.AssignIfFound(ref _content, CONTENT_NAME);
+            transform.AssignIfFound(ref _currentContent, CURRENT_CONTENT_NAME);
+            transform.AssignIfFound(ref _currentPanel, CURRENT_PANEL_NAME);
+            transform.AssignIfFound(ref _nextPanel, NEXT_PANEL_NAME);
+
+            if (_content)
+            {
+                _items = _content.GetComponentsInChildren<ZoneBarItemView>(true);
+            }
+
+            if (_currentContent)
+            {
+                _currentItems = _currentContent.GetComponentsInChildren<ZoneBarItemView>(true);
+            }
+        }
+
+        #endregion
+
+        #region Public Methods
+
+        public void Initialize(ZoneRules rules)
+        {
+            _rules = rules;
+        }
 
         public void ShowZone(int zone, bool animate)
         {
@@ -59,6 +108,10 @@ namespace WheelOfVertigo.UI.Views
                 .SetEase(_slideEase)
                 .OnComplete(() => SetZone(zone));
         }
+
+        #endregion
+
+        #region Private Methods
 
         /// <summary>
         /// Numbers move one cell and panels one panel width, so the next panel fills the frame exactly as its
@@ -101,7 +154,11 @@ namespace WheelOfVertigo.UI.Views
         private Color GetNumberColor(int cellZone)
         {
             Color color = GetStyle(cellZone).NumberColor;
-            if (cellZone <= _zone) color.a *= _passedZoneAlpha;
+            if (cellZone <= _zone)
+            {
+                color.a *= _passedZoneAlpha;
+            }
+
             return color;
         }
 
@@ -111,35 +168,31 @@ namespace WheelOfVertigo.UI.Views
             panel.color = style.CurrentPanelColor;
         }
 
-        private static void SetX(RectTransform rect, float x) => rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
+        private static void SetX(RectTransform rect, float x)
+        {
+            rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
+        }
 
-        private ZoneStyle GetStyle(int zone) => _rules.GetZone(zone).Style;
+        private ZoneStyle GetStyle(int zone)
+        {
+            return _rules.GetZone(zone).Style;
+        }
 
         /// <summary>Lines the back cells up left to right with the middle one at x = 0, and the fore cells from x = 0.</summary>
         [ContextMenu("Layout Cells")]
         private void LayoutCells()
         {
             for (int i = 0; i < _items.Length; i++)
+            {
                 ((RectTransform)_items[i].transform).anchoredPosition = new Vector2((i - CentreIndex) * _cellWidth, 0f);
+            }
+
             for (int i = 0; i < _currentItems.Length; i++)
+            {
                 ((RectTransform)_currentItems[i].transform).anchoredPosition = new Vector2(i * _cellWidth, 0f);
+            }
         }
 
-        private void Awake() => LayoutCells();
-
-        private void OnDisable() => _slideTween?.Kill();
-
-        private void OnValidate()
-        {
-            transform.AssignIfFound(ref _content, ContentName);
-            transform.AssignIfFound(ref _currentContent, CurrentContentName);
-            transform.AssignIfFound(ref _currentPanel, CurrentPanelName);
-            transform.AssignIfFound(ref _nextPanel, NextPanelName);
-
-            if (_content)
-                _items = _content.GetComponentsInChildren<ZoneBarItemView>(true);
-            if (_currentContent)
-                _currentItems = _currentContent.GetComponentsInChildren<ZoneBarItemView>(true);
-        }
+        #endregion
     }
 }

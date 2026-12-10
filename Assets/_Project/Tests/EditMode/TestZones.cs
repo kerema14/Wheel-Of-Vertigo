@@ -11,11 +11,21 @@ namespace WheelOfVertigo.Tests
     /// </summary>
     public sealed class TestZones
     {
+        #region Fields
+
         private readonly List<Object> _created = new List<Object>();
+
+        #endregion
+
+        #region Properties
 
         /// <summary>One reward kind and one bomb kind (without an icon) for every wheel, like the game's two kind assets.</summary>
         public RewardSliceKind RewardKind { get; }
         public BombSliceKind BombKind { get; }
+
+        #endregion
+
+        #region Constructors
 
         public TestZones()
         {
@@ -23,12 +33,24 @@ namespace WheelOfVertigo.Tests
             BombKind = CreateBombKind(null);
         }
 
-        public SliceData RewardSlice(RewardDefinition reward, int baseAmount) => new SliceData(RewardKind, reward, baseAmount);
+        #endregion
 
-        public SliceData BombSlice() => new SliceData(BombKind, null, 1);
+        #region Public Methods
 
-        public ZoneDefinition Create(string name, int interval, params RewardDefinition[] unlocks) =>
-            Create(name, interval, null, unlocks);
+        public SliceData RewardSlice(RewardDefinition reward, int baseAmount)
+        {
+            return new SliceData(RewardKind, reward, baseAmount);
+        }
+
+        public SliceData BombSlice()
+        {
+            return new SliceData(BombKind, null, 1);
+        }
+
+        public ZoneDefinition Create(string name, int interval, params RewardDefinition[] unlocks)
+        {
+            return Create(name, interval, null, unlocks);
+        }
 
         public ZoneDefinition Create(string name, int interval, WheelConfig wheel, params RewardDefinition[] unlocks)
         {
@@ -41,7 +63,10 @@ namespace WheelOfVertigo.Tests
             SerializedProperty list = so.FindProperty("_unlocks");
             list.arraySize = unlocks.Length;
             for (int i = 0; i < unlocks.Length; i++)
+            {
                 list.GetArrayElementAtIndex(i).objectReferenceValue = unlocks[i];
+            }
+
             so.ApplyModifiedPropertiesWithoutUndo();
 
             _created.Add(zone);
@@ -63,6 +88,7 @@ namespace WheelOfVertigo.Tests
                 slice.FindPropertyRelative("_reward").objectReferenceValue = slices[i].Reward;
                 slice.FindPropertyRelative("_baseAmount").intValue = slices[i].BaseAmount;
             }
+
             so.ApplyModifiedPropertiesWithoutUndo();
 
             _created.Add(wheel);
@@ -114,8 +140,13 @@ namespace WheelOfVertigo.Tests
         public void DestroyAll()
         {
             foreach (Object created in _created)
+            {
                 Object.DestroyImmediate(created);
+            }
+
             _created.Clear();
         }
+
+        #endregion
     }
 }

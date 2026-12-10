@@ -17,20 +17,26 @@ namespace WheelOfVertigo.UI.Views
     /// </summary>
     public sealed class WheelView : MonoBehaviour, IWheelView
     {
-        private const string SpinButtonName = "ui_button_wheel_spin";
-        private const string ContentName = "ui_rect_wheel_content";
-        private const string SpinRootName = "ui_rect_wheel_spin_root";
-        private const string BaseImageName = "ui_image_wheel_base_value";
-        private const string IndicatorImageName = "ui_image_wheel_indicator_value";
-        private const string TitleTextName = "ui_text_wheel_title_value";
-        private const string SubtitleTextName = "ui_text_wheel_subtitle_value";
+        #region Constants
+
+        private const string SPIN_BUTTON_NAME = "ui_button_wheel_spin";
+        private const string CONTENT_NAME = "ui_rect_wheel_content";
+        private const string SPIN_ROOT_NAME = "ui_rect_wheel_spin_root";
+        private const string BASE_IMAGE_NAME = "ui_image_wheel_base_value";
+        private const string INDICATOR_IMAGE_NAME = "ui_image_wheel_indicator_value";
+        private const string TITLE_TEXT_NAME = "ui_text_wheel_title_value";
+        private const string SUBTITLE_TEXT_NAME = "ui_text_wheel_subtitle_value";
 
         // Every tween here is linked to the wheel's GameObject: it pauses while the wheel is turned off, plays on once
         // the wheel is back, and is killed if the wheel is destroyed. Killing it on disable would drop the callback
         // the presenter is waiting for, and the game would never take input again.
-        private const LinkBehaviour TweenLink = LinkBehaviour.PauseOnDisablePlayOnEnable;
+        private const LinkBehaviour TWEEN_LINK = LinkBehaviour.PauseOnDisablePlayOnEnable;
 
-        private const float FullTurnDegrees = 360f;
+        private const float FULL_TURN_DEGREES = 360f;
+
+        #endregion
+
+        #region Fields
 
         [SerializeField] private WheelSpinSettings _settings;
         [SerializeField, Min(0f)] private float _sliceRadius = 143f;
@@ -52,15 +58,68 @@ namespace WheelOfVertigo.UI.Views
         private Tween _indicatorTween;
         private Sequence _contentSequence;
 
-        private float SliceAngle => FullTurnDegrees / _slices.Length;
-        private float HalfSliceAngle => SliceAngle / 2f;
+        #endregion
+
+        #region Properties
+
+        private float SliceAngle { get { return FULL_TURN_DEGREES / _slices.Length; } }
+        private float HalfSliceAngle { get { return SliceAngle / 2f; } }
+
+        #endregion
+
+        #region Unity Methods
+
+        private void Awake()
+        {
+            LayoutSlices();
+            _angle = _spinRoot.localEulerAngles.z;
+        }
+
+        private void OnEnable()
+        {
+            _spinButton.onClick.AddListener(HandleSpinClicked);
+        }
+
+        private void OnDisable()
+        {
+            _spinButton.onClick.RemoveListener(HandleSpinClicked);
+        }
+
+        private void OnValidate()
+        {
+            transform.AssignIfFound(ref _spinButton, SPIN_BUTTON_NAME);
+            transform.AssignIfFound(ref _content, CONTENT_NAME);
+            transform.AssignIfFound(ref _spinRoot, SPIN_ROOT_NAME);
+            transform.AssignIfFound(ref _baseImage, BASE_IMAGE_NAME);
+            transform.AssignIfFound(ref _indicatorImage, INDICATOR_IMAGE_NAME);
+            transform.AssignIfFound(ref _titleText, TITLE_TEXT_NAME);
+            transform.AssignIfFound(ref _subtitleText, SUBTITLE_TEXT_NAME);
+
+            if (_spinRoot)
+            {
+                _slices = _spinRoot.GetComponentsInChildren<WheelSliceView>(true);
+            }
+        }
+
+        #endregion
+
+        #region Public Methods
 
         /// <param name="bus">Where the spin button's taps are published.</param>
-        public void Initialize(EventBus bus) => _bus = bus;
+        public void Initialize(EventBus bus)
+        {
+            _bus = bus;
+        }
 
-        public void SetSpinInteractable(bool interactable) => _spinButton.interactable = interactable;
+        public void SetSpinInteractable(bool interactable)
+        {
+            _spinButton.interactable = interactable;
+        }
 
-        public RectTransform GetSliceIcon(int sliceIndex) => _slices[sliceIndex].IconRect;
+        public RectTransform GetSliceIcon(int sliceIndex)
+        {
+            return _slices[sliceIndex].IconRect;
+        }
 
         public void Bind(Wheel wheel)
         {
@@ -72,7 +131,9 @@ namespace WheelOfVertigo.UI.Views
             _subtitleText.text = config.Subtitle;
 
             if (wheel.SliceCount != _slices.Length)
+            {
                 Debug.LogError($"{name}: the wheel has {wheel.SliceCount} slices but the view has {_slices.Length} slots.", this);
+            }
 
             int count = Mathf.Min(wheel.SliceCount, _slices.Length);
             // Each slice's kind already chose its icon and label, so the view shows any kind the same way.
@@ -90,18 +151,20 @@ namespace WheelOfVertigo.UI.Views
 
             float jitter = UnityEngine.Random.Range(-1f, 1f) * _settings.LandingJitter * HalfSliceAngle;
             float landing = sliceIndex * SliceAngle + jitter;
-            float clockwiseDistance = Mathf.Repeat(_angle - landing, FullTurnDegrees);
-            float target = _angle - clockwiseDistance - FullTurnDegrees * _settings.FullTurns;
+            float clockwiseDistance = Mathf.Repeat(_angle - landing, FULL_TURN_DEGREES);
+            float target = _angle - clockwiseDistance - FULL_TURN_DEGREES * _settings.FullTurns;
 
             _lastTickSlice = TickSliceAt(_angle);
             _spinTween = DOTween.To(() => _angle, SetAngle, target, _settings.SpinDuration)
                 .SetEase(_settings.SpinEase)
-                .SetLink(gameObject, TweenLink)
+                .SetLink(gameObject, TWEEN_LINK)
                 .OnComplete(() => onComplete?.Invoke());
         }
 
-        public void PlayWin(int sliceIndex) =>
+        public void PlayWin(int sliceIndex)
+        {
             PunchSlice(sliceIndex, _settings.WinPunchScale, _settings.WinPunchDuration);
+        }
 
         public void PlayBomb(int sliceIndex, Action onComplete)
         {
@@ -129,12 +192,20 @@ namespace WheelOfVertigo.UI.Views
         public void PlayRefresh()
         {
             for (int i = 0; i < _slices.Length; i++)
+            {
                 PunchSlice(i, _settings.RefreshPunchScale, _settings.RefreshPunchDuration)
                     .SetDelay(i * _settings.RefreshPunchStagger);
+            }
         }
 
-        private Tween PunchSlice(int sliceIndex, float strength, float duration) =>
-            _slices[sliceIndex].Punch(strength, duration, _settings.SlicePunchVibrato, _settings.SlicePunchElasticity);
+        #endregion
+
+        #region Private Methods
+
+        private Tween PunchSlice(int sliceIndex, float strength, float duration)
+        {
+            return _slices[sliceIndex].Punch(strength, duration, _settings.SlicePunchVibrato, _settings.SlicePunchElasticity);
+        }
 
         private void SetAngle(float angle)
         {
@@ -142,14 +213,20 @@ namespace WheelOfVertigo.UI.Views
             _spinRoot.localRotation = Quaternion.Euler(0f, 0f, angle);
 
             int tickSlice = TickSliceAt(angle);
-            if (tickSlice == _lastTickSlice) return;
+            if (tickSlice == _lastTickSlice)
+            {
+                return;
+            }
 
             _lastTickSlice = tickSlice;
             TickIndicator();
         }
 
         // Counts slice borders passing the indicator, so it flicks once per border like a real peg.
-        private int TickSliceAt(float angle) => Mathf.FloorToInt((angle + HalfSliceAngle) / SliceAngle);
+        private int TickSliceAt(float angle)
+        {
+            return Mathf.FloorToInt((angle + HalfSliceAngle) / SliceAngle);
+        }
 
         private void TickIndicator()
         {
@@ -158,13 +235,13 @@ namespace WheelOfVertigo.UI.Views
             indicator.localRotation = Quaternion.Euler(0f, 0f, _settings.IndicatorTickAngle);
             _indicatorTween = indicator.DOLocalRotate(Vector3.zero, _settings.IndicatorTickDuration)
                 .SetEase(_settings.IndicatorTickEase)
-                .SetLink(gameObject, TweenLink);
+                .SetLink(gameObject, TWEEN_LINK);
         }
 
         private void ResetContentSequence()
         {
             _contentSequence?.Kill(true);
-            _contentSequence = DOTween.Sequence().SetLink(gameObject, TweenLink);
+            _contentSequence = DOTween.Sequence().SetLink(gameObject, TWEEN_LINK);
         }
 
         /// <summary>Places the slice slots evenly around the wheel, clockwise from the top. Slot i sits at i slice angles.</summary>
@@ -181,30 +258,11 @@ namespace WheelOfVertigo.UI.Views
             }
         }
 
-        private void Awake()
+        private void HandleSpinClicked()
         {
-            LayoutSlices();
-            _angle = _spinRoot.localEulerAngles.z;
+            _bus.Publish(new SpinRequestedEvent());
         }
 
-        private void OnEnable() => _spinButton.onClick.AddListener(HandleSpinClicked);
-
-        private void OnDisable() => _spinButton.onClick.RemoveListener(HandleSpinClicked);
-
-        private void HandleSpinClicked() => _bus.Publish(new SpinRequestedEvent());
-
-        private void OnValidate()
-        {
-            transform.AssignIfFound(ref _spinButton, SpinButtonName);
-            transform.AssignIfFound(ref _content, ContentName);
-            transform.AssignIfFound(ref _spinRoot, SpinRootName);
-            transform.AssignIfFound(ref _baseImage, BaseImageName);
-            transform.AssignIfFound(ref _indicatorImage, IndicatorImageName);
-            transform.AssignIfFound(ref _titleText, TitleTextName);
-            transform.AssignIfFound(ref _subtitleText, SubtitleTextName);
-
-            if (_spinRoot)
-                _slices = _spinRoot.GetComponentsInChildren<WheelSliceView>(true);
-        }
+        #endregion
     }
 }

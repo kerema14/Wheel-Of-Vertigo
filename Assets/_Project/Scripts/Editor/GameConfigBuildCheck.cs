@@ -13,7 +13,13 @@ namespace WheelOfVertigo.EditorTools
     /// </summary>
     public sealed class GameConfigBuildCheck : IPreprocessBuildWithReport
     {
-        public int callbackOrder => 0;
+        #region Properties
+
+        public int callbackOrder { get { return 0; } }
+
+        #endregion
+
+        #region Public Methods
 
         public void OnPreprocessBuild(BuildReport report)
         {
@@ -40,5 +46,7 @@ namespace WheelOfVertigo.EditorTools
                 }
             }
         }
+
+        #endregion
     }
 }

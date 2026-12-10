@@ -8,6 +8,8 @@ namespace WheelOfVertigo.Core.Data
     [Serializable]
     public struct ZoneStyle
     {
+        #region Fields
+
         [Tooltip("The zone's number on the bar while it is ahead or behind.")]
         public Color NumberColor;
         [Tooltip("The zone's number while it is the current zone, drawn on the panel below.")]
@@ -15,6 +17,8 @@ namespace WheelOfVertigo.Core.Data
         [Tooltip("The panel under the current zone's number.")]
         public Sprite CurrentPanel;
         public Color CurrentPanelColor;
+
+        #endregion
     }
 
     /// <summary>
@@ -24,6 +28,8 @@ namespace WheelOfVertigo.Core.Data
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Zone Definition", fileName = "zone_")]
     public class ZoneDefinition : ScriptableObject
     {
+        #region Fields
+
         [Tooltip("Every Nth zone is this type. Not used by GameConfig's default zone, which covers every zone no other type claims.")]
         [SerializeField, Min(2)] private int _interval = 5;
 
@@ -39,9 +45,15 @@ namespace WheelOfVertigo.Core.Data
             CurrentPanelColor = Color.white
         };
 
-        public int Interval => _interval;
-        public WheelConfig Wheel => _wheel;
-        public IReadOnlyList<RewardDefinition> Unlocks => _unlocks;
-        public ZoneStyle Style => _style;
+        #endregion
+
+        #region Properties
+
+        public int Interval { get { return _interval; } }
+        public WheelConfig Wheel { get { return _wheel; } }
+        public IReadOnlyList<RewardDefinition> Unlocks { get { return _unlocks; } }
+        public ZoneStyle Style { get { return _style; } }
+
+        #endregion
     }
 }

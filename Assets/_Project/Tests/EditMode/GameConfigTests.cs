@@ -7,6 +7,8 @@ namespace WheelOfVertigo.Tests
 {
     public class GameConfigTests
     {
+        #region Public Methods
+
         [Test]
         public void ShippedConfig_PassesEveryRule()
         {
@@ -22,6 +24,10 @@ namespace WheelOfVertigo.Tests
             }
         }
 
+        #endregion
+
+        #region Private Methods
+
         // What GameInstaller builds at startup, with a storage that leaves saved balances alone.
         private static GameSession StartGame(GameConfig config)
         {
@@ -33,5 +39,7 @@ namespace WheelOfVertigo.Tests
                 config.CreateWallet(new MemoryWalletStorage()),
                 config.CreateContinueRules());
         }
+
+        #endregion
     }
 }

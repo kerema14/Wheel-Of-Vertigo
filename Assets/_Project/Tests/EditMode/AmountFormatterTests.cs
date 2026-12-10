@@ -5,6 +5,8 @@ namespace WheelOfVertigo.Tests
 {
     public class AmountFormatterTests
     {
+        #region Public Methods
+
         [TestCase(0, "0")]
         [TestCase(1, "1")]
         [TestCase(950, "950")]
@@ -24,5 +26,7 @@ namespace WheelOfVertigo.Tests
         {
             Assert.AreEqual("x1.5K", AmountFormatter.FormatMultiplier(1500));
         }
+
+        #endregion
     }
 }

@@ -27,7 +27,7 @@ namespace WheelOfVertigo.Core.Domain
                 RewardDefinition currency = startingBalances[i].Currency;
                 int startingAmount = startingBalances[i].Amount;
 
-                if (currency == null)
+                if (!currency)
                     throw new ArgumentException($"Wallet currency {i} is empty.", nameof(startingBalances));
                 if (_balances.ContainsKey(currency))
                     throw new ArgumentException($"{currency.name} is in the wallet twice.", nameof(startingBalances));
@@ -40,7 +40,7 @@ namespace WheelOfVertigo.Core.Domain
             }
         }
 
-        public bool Holds(RewardDefinition reward) => reward != null && _balances.ContainsKey(reward);
+        public bool Holds(RewardDefinition reward) => reward && _balances.ContainsKey(reward);
 
         public int GetBalance(RewardDefinition currency)
         {
@@ -76,7 +76,7 @@ namespace WheelOfVertigo.Core.Domain
 
         private void EnsureHeld(RewardDefinition currency)
         {
-            if (currency == null) throw new ArgumentNullException(nameof(currency));
+            if (!currency) throw new ArgumentNullException(nameof(currency));
             if (!_balances.ContainsKey(currency))
                 throw new ArgumentException($"The wallet doesn't keep {currency.name}.", nameof(currency));
         }

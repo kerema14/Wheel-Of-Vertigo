@@ -194,7 +194,7 @@ namespace WheelOfVertigo.UI.Views
             transform.AssignIfFound(ref _titleText, TitleTextName);
             transform.AssignIfFound(ref _subtitleText, SubtitleTextName);
 
-            if (_spinRoot != null)
+            if (_spinRoot)
                 _slices = _spinRoot.GetComponentsInChildren<WheelSliceView>(true);
         }
     }

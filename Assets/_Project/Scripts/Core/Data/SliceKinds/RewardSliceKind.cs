@@ -13,7 +13,7 @@ namespace WheelOfVertigo.Core.Data
 
         public override void Check(SliceData slice, string sliceName)
         {
-            if (slice.Reward == null)
+            if (!slice.Reward)
                 throw new ArgumentException($"{sliceName} is a reward slice with no reward.");
             if (slice.BaseAmount < 1)
                 throw new ArgumentException($"{sliceName} gives {slice.BaseAmount} {slice.Reward.name}; it must give at least 1.");

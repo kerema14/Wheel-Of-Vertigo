@@ -29,7 +29,7 @@ namespace WheelOfVertigo.Core.Domain
 
         public int Add(RewardDefinition reward, int amount)
         {
-            if (reward == null) throw new ArgumentNullException(nameof(reward));
+            if (!reward) throw new ArgumentNullException(nameof(reward));
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
 
             if (!_amounts.TryGetValue(reward, out int current))
@@ -41,7 +41,7 @@ namespace WheelOfVertigo.Core.Domain
         }
 
         public int GetAmount(RewardDefinition reward) =>
-            reward != null && _amounts.TryGetValue(reward, out int amount) ? amount : 0;
+            reward && _amounts.TryGetValue(reward, out int amount) ? amount : 0;
 
         public void Clear()
         {

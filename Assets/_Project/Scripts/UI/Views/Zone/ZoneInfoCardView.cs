@@ -35,7 +35,8 @@ namespace WheelOfVertigo.UI.Views
         {
             _zoneText.text = zone.ToString();
             _rewardIcon.sprite = reward;
-            _reward.gameObject.SetActive(reward != null);   // without a reward, the number takes its place
+            bool hasReward = reward;
+            _reward.gameObject.SetActive(hasReward);   // without a reward, the number takes its place
         }
 
         /// <summary>Pulses the card while the player stands in a zone of its type. The content pulses, not the root.</summary>

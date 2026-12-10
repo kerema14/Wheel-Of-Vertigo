@@ -66,7 +66,7 @@ namespace WheelOfVertigo.EditorTools
 
             foreach (RectTransform rect in root.GetComponentsInChildren<RectTransform>(true))
             {
-                if (!isPrefabAsset && rect.GetComponentInParent<Canvas>(true) == null) continue;
+                if (!isPrefabAsset && !rect.GetComponentInParent<Canvas>(true)) continue;
 
                 if (!rect.name.StartsWith(NamePrefix))
                     issues += Report(rect.gameObject, $"name should start with \"{NamePrefix}\".");
@@ -110,7 +110,7 @@ namespace WheelOfVertigo.EditorTools
                 if (fix) SetMaskable(maskable, false);
             }
 
-            if (graphic is Image image && image.sprite != null)
+            if (graphic is Image image && image.sprite)
                 issues += CheckImage(image);
 
             return issues;
@@ -149,7 +149,7 @@ namespace WheelOfVertigo.EditorTools
         private static bool CanBeRaycast(Graphic graphic)
         {
             Canvas canvas = graphic.GetComponentInParent<Canvas>(true);
-            return canvas == null || canvas.TryGetComponent(out GraphicRaycaster _);
+            return !canvas || canvas.TryGetComponent(out GraphicRaycaster _);
         }
 
         private static bool HasClickableGraphic(Canvas canvas)
@@ -180,7 +180,7 @@ namespace WheelOfVertigo.EditorTools
         // A layout group rebuilds all its children when one of them changes, and nesting groups multiplies that.
         private static bool HasLayoutGroupAbove(Transform transform)
         {
-            for (Transform current = transform.parent; current != null; current = current.parent)
+            for (Transform current = transform.parent; current; current = current.parent)
                 if (current.TryGetComponent(out LayoutGroup group) && group.enabled)
                     return true;
             return false;
@@ -188,7 +188,7 @@ namespace WheelOfVertigo.EditorTools
 
         private static bool IsUnderMask(Transform transform)
         {
-            for (Transform current = transform.parent; current != null; current = current.parent)
+            for (Transform current = transform.parent; current; current = current.parent)
                 if (current.TryGetComponent(out RectMask2D _) || current.TryGetComponent(out Mask _))
                     return true;
             return false;
@@ -217,7 +217,7 @@ namespace WheelOfVertigo.EditorTools
         private static string GetPath(Transform transform)
         {
             var names = new List<string>();
-            for (Transform current = transform; current != null; current = current.parent)
+            for (Transform current = transform; current; current = current.parent)
                 names.Add(current.name);
             names.Reverse();
             return string.Join("/", names);

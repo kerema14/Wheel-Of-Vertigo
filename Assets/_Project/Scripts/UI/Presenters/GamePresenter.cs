@@ -154,7 +154,7 @@ namespace WheelOfVertigo.UI.Presenters
             _zoneBarView.ShowZone(zone.Index, animate);
             _zoneInfoView.Show(zone.Index);
 
-            bool isNewWheel = _shownWheel != null && _shownWheel != zone.Wheel.Config;
+            bool isNewWheel = _shownWheel && _shownWheel != zone.Wheel.Config;
             if (isNewWheel)
             {
                 SetPhase(PresentationPhase.ChangingWheel);

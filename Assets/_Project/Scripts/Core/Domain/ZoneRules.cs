@@ -25,7 +25,8 @@ namespace WheelOfVertigo.Core.Domain
         public ZoneRules(IReadOnlyList<ZoneDefinition> zones, ZoneDefinition defaultZone, float growthPerZone)
         {
             _zones = zones ?? throw new ArgumentNullException(nameof(zones));
-            DefaultZone = defaultZone != null ? defaultZone : throw new ArgumentNullException(nameof(defaultZone));
+            // A zone type is a Unity object, so it's checked with Unity's bool operator; ?? would skip that check.
+            DefaultZone = defaultZone ? defaultZone : throw new ArgumentNullException(nameof(defaultZone));
             if (growthPerZone < 0f) throw new ArgumentOutOfRangeException(nameof(growthPerZone));
             _growthPerZone = growthPerZone;
             CheckUnlocks(DefaultZone);
@@ -33,7 +34,7 @@ namespace WheelOfVertigo.Core.Domain
             for (int i = 0; i < _zones.Count; i++)
             {
                 ZoneDefinition zone = _zones[i];
-                if (zone == null) throw new ArgumentException($"Zone type {i} is empty.", nameof(zones));
+                if (!zone) throw new ArgumentException($"Zone type {i} is empty.", nameof(zones));
                 if (zone == DefaultZone) throw new ArgumentException($"{zone.name} is the default zone, so it can't also be a special zone.", nameof(zones));
                 if (zone.Interval < 2) throw new ArgumentException($"{zone.name} would claim every zone.", nameof(zones));
                 CheckUnlocks(zone);
@@ -87,7 +88,7 @@ namespace WheelOfVertigo.Core.Domain
             if (definition != DefaultZone)
             {
                 if (!Contains(definition))
-                    throw new ArgumentException($"{(definition != null ? definition.name : "null")} isn't one of the zone types.", nameof(definition));
+                    throw new ArgumentException($"{(definition ? definition.name : "null")} isn't one of the zone types.", nameof(definition));
 
                 step = definition.Interval;
                 zone = (zone + step - 1) / step * step;
@@ -103,7 +104,7 @@ namespace WheelOfVertigo.Core.Domain
         private static void CheckUnlocks(ZoneDefinition zone)
         {
             for (int i = 0; i < zone.Unlocks.Count; i++)
-                if (zone.Unlocks[i] == null)
+                if (!zone.Unlocks[i])
                     throw new ArgumentException($"{zone.name}: unlock {i} is empty.");
         }
 

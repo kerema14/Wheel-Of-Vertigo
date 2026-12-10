@@ -11,7 +11,7 @@ namespace WheelOfVertigo.Core.Domain
         /// <summary>The reward the player is guaranteed on reaching this zone, or null.</summary>
         public RewardDefinition Unlock { get; }
 
-        public bool HasUnlock => Unlock != null;
+        public bool HasUnlock => Unlock;
 
         public Zone(int index, ZoneDefinition definition, Wheel wheel, RewardDefinition unlock = null)
         {

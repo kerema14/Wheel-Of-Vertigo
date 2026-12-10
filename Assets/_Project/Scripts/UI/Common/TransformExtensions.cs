@@ -30,7 +30,7 @@ namespace WheelOfVertigo.UI.Common
         public static void AssignIfFound<T>(this Transform root, ref T field, string name) where T : Component
         {
             Transform found = root.FindDeep(name);
-            if (found != null && found.TryGetComponent(out T component))
+            if (found && found.TryGetComponent(out T component))
                 field = component;
         }
     }

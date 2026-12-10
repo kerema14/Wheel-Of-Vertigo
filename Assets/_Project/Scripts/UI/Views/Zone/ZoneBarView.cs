@@ -136,9 +136,9 @@ namespace WheelOfVertigo.UI.Views
             transform.AssignIfFound(ref _currentPanel, CurrentPanelName);
             transform.AssignIfFound(ref _nextPanel, NextPanelName);
 
-            if (_content != null)
+            if (_content)
                 _items = _content.GetComponentsInChildren<ZoneBarItemView>(true);
-            if (_currentContent != null)
+            if (_currentContent)
                 _currentItems = _currentContent.GetComponentsInChildren<ZoneBarItemView>(true);
         }
     }

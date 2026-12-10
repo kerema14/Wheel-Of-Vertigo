@@ -50,7 +50,7 @@ namespace WheelOfVertigo.UI.Presenters
 
             foreach (WheelSlice slice in _session.CurrentZone.Wheel.Slices)
             {
-                if (slice.Reward == null) continue;   // a slice that gives nothing, like the bomb
+                if (!slice.Reward) continue;   // a slice that gives nothing, like the bomb
 
                 int total = _session.Inventory.Add(slice.Reward, slice.Amount);
                 _rewardPanelView.GetOrCreateEntry(slice.Reward).AnimateAmount(total);

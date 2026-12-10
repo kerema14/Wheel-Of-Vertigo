@@ -17,7 +17,7 @@ namespace WheelOfVertigo.Core.Domain
 
         public ContinueRules(RewardDefinition currency, IReadOnlyList<int> prices, int maxPerRun)
         {
-            if (currency == null)
+            if (!currency)
                 throw new ArgumentException("No currency is set to pay for continues.", nameof(currency));
             if (prices == null || prices.Count == 0)
                 throw new ArgumentException("The continue price list is empty.", nameof(prices));

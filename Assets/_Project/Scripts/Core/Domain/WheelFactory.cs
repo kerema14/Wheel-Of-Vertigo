@@ -43,7 +43,7 @@ namespace WheelOfVertigo.Core.Domain
         private static void CheckWheel(ZoneDefinition zone, int requiredBusts)
         {
             WheelConfig wheel = zone.Wheel;
-            if (wheel == null)
+            if (!wheel)
                 throw new ArgumentException($"{zone.name} has no wheel.");
 
             if (wheel.Slices.Count != WheelConfig.SliceCount)
@@ -53,7 +53,7 @@ namespace WheelOfVertigo.Core.Domain
             for (int i = 0; i < wheel.Slices.Count; i++)
             {
                 SliceData slice = wheel.Slices[i];
-                if (slice.Kind == null)
+                if (!slice.Kind)
                     throw new ArgumentException($"{wheel.name}: slice {i} has no kind.");
 
                 slice.Kind.Check(slice, $"{wheel.name}: slice {i}");

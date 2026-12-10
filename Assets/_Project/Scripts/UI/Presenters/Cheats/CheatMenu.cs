@@ -128,7 +128,7 @@ namespace WheelOfVertigo.UI.Cheats
         {
             WheelSlice slice = wheel.GetSlice(index);
             // A slice that gives nothing, like the bomb, is named after its kind's asset.
-            string text = slice.Reward != null
+            string text = slice.Reward
                 ? $"{slice.Reward.DisplayName} {slice.Label}"
                 : ShortName(slice.Kind, "slice_kind_").ToUpperInvariant();
             bool selected = _picker.Forced == index;
@@ -167,7 +167,7 @@ namespace WheelOfVertigo.UI.Cheats
 
         private void CreateStyles()
         {
-            if (_button != null) return;
+            if (_button != null) return;   // GUIStyle is a plain C# class, not a Unity object
 
             _button = new GUIStyle(GUI.skin.button) { fontSize = 22, fixedHeight = 48f, clipping = TextClipping.Clip };
             _selectedButton = new GUIStyle(_button) { fontStyle = FontStyle.Bold };

@@ -17,7 +17,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e09b603a209744c488e659c05c2d00f4, type: 2}
   - {fileID: 11400000, guid: f1d81435a541a8c4f9ec1dc59d4daf9f, type: 2}
   _rewardGrowthPerZone: 0.15
-  _bombIcon: {fileID: 21300000, guid: ecbf9f12997096d4087be1be3e663696, type: 3}
   _seed: 0
   _wallet:
   - _currency: {fileID: 11400000, guid: 1195530eaf41e4443abf1ea55b31f726, type: 2}

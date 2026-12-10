@@ -11,8 +11,8 @@ namespace WheelOfVertigo.Core.Domain
         public IReadOnlyList<WheelSlice> Slices { get; }
         public int SliceCount => Slices.Count;
 
-        /// <summary>Whether a spin on this wheel can end the run. The player may only leave from a wheel without one.</summary>
-        public bool HasBomb { get; }
+        /// <summary>Whether a spin on this wheel can bust the run. The player may only leave from a wheel where none can.</summary>
+        public bool CanBust { get; }
 
         public Wheel(WheelConfig config, IReadOnlyList<WheelSlice> slices)
         {
@@ -21,15 +21,15 @@ namespace WheelOfVertigo.Core.Domain
 
             Config = config;
             Slices = slices;
-            HasBomb = ContainsBomb(slices);
+            CanBust = ContainsBust(slices);
         }
 
         public WheelSlice GetSlice(int index) => Slices[index];
 
-        private static bool ContainsBomb(IReadOnlyList<WheelSlice> slices)
+        private static bool ContainsBust(IReadOnlyList<WheelSlice> slices)
         {
             foreach (WheelSlice slice in slices)
-                if (slice.IsBomb)
+                if (slice.BustsRun)
                     return true;
 
             return false;

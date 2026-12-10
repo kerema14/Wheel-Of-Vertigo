@@ -39,7 +39,6 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private WheelSliceView[] _slices = Array.Empty<WheelSliceView>();
 
         private EventBus _bus;
-        private Sprite _bombIcon;
         private float _angle;   // unwrapped, so a spin always knows how far it has turned
         private int _lastTickSlice;
         private Tween _spinTween;
@@ -49,12 +48,7 @@ namespace WheelOfVertigo.UI.Views
         private float SliceAngle => 360f / _slices.Length;
 
         /// <param name="bus">Where the spin button's taps are published.</param>
-        /// <param name="bombIcon">Shown on the bomb slice, which has no reward of its own.</param>
-        public void Initialize(EventBus bus, Sprite bombIcon)
-        {
-            _bus = bus;
-            _bombIcon = bombIcon;
-        }
+        public void Initialize(EventBus bus) => _bus = bus;
 
         public void SetSpinInteractable(bool interactable) => _spinButton.interactable = interactable;
 
@@ -73,13 +67,11 @@ namespace WheelOfVertigo.UI.Views
                 Debug.LogError($"{name}: the wheel has {wheel.SliceCount} slices but the view has {_slices.Length} slots.", this);
 
             int count = Mathf.Min(wheel.SliceCount, _slices.Length);
+            // Each slice's kind already chose its icon and label, so the view shows any kind the same way.
             for (int i = 0; i < count; i++)
             {
                 WheelSlice slice = wheel.GetSlice(i);
-                if (slice.IsBomb)
-                    _slices[i].Show(_bombIcon, string.Empty);
-                else
-                    _slices[i].Show(slice.Reward.Icon, AmountFormatter.FormatMultiplier(slice.Amount));
+                _slices[i].Show(slice.Icon, slice.Label);
             }
         }
 

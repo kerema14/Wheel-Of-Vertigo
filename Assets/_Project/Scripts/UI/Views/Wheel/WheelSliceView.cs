@@ -7,8 +7,8 @@ using WheelOfVertigo.UI.Common;
 namespace WheelOfVertigo.UI.Views
 {
     /// <summary>
-    /// One hole of the wheel: the reward icon and its amount. The two are placed with anchors rather than a layout
-    /// group. The only change is the bomb, which has no amount, so its icon also takes the amount's space.
+    /// One hole of the wheel: an icon and a label under it, usually the reward's amount. The two are placed with anchors
+    /// rather than a layout group. A slice without a label, like the bomb, lets its icon take the label's space too.
     /// </summary>
     public sealed class WheelSliceView : MonoBehaviour
     {
@@ -27,15 +27,15 @@ namespace WheelOfVertigo.UI.Views
 
         public RectTransform IconRect => _icon.rectTransform;
 
-        public void Show(Sprite icon, string amount)
+        public void Show(Sprite icon, string label)
         {
-            bool hasAmount = !string.IsNullOrEmpty(amount);
+            bool hasLabel = !string.IsNullOrEmpty(label);
             _icon.sprite = icon;
-            _amount.text = amount;
-            _amount.enabled = hasAmount;
+            _amount.text = label;
+            _amount.enabled = hasLabel;
 
             RectTransform iconRect = _icon.rectTransform;
-            iconRect.offsetMin = new Vector2(iconRect.offsetMin.x, hasAmount ? _iconBottomWithAmount : _iconBottomAlone);
+            iconRect.offsetMin = new Vector2(iconRect.offsetMin.x, hasLabel ? _iconBottomWithAmount : _iconBottomAlone);
         }
 
         public Tween Punch(float strength, float duration)

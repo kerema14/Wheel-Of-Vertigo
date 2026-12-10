@@ -18,27 +18,27 @@ MonoBehaviour:
   _titleColor: {r: 0.86, g: 0.9, b: 0.95, a: 1}
   _subtitle: 'Safe Zone: no bomb on this wheel'
   _slices:
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: 1195530eaf41e4443abf1ea55b31f726, type: 2}
     _baseAmount: 3000
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: 98714f145cd0dfb4c92b462d5b3fdb3e, type: 2}
     _baseAmount: 1
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: c728c1ad962941745b656cee03fb6a96, type: 2}
     _baseAmount: 5
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: 21693a4aefc8c2e4c95706c1921a3921, type: 2}
     _baseAmount: 15
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: d226b26b3f74e0249a5f6e853ce7e638, type: 2}
     _baseAmount: 2
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: 36b4e5273fce4e845a64ee7929573213, type: 2}
     _baseAmount: 1
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: dbb98fbbd99882c49bf30367fcc7d7af, type: 2}
     _baseAmount: 5
-  - _type: 0
+  - _kind: {fileID: 11400000, guid: aff3869fd1177934dba90f51662ed570, type: 2}
     _reward: {fileID: 11400000, guid: 1e8c3d04eaf86c149bb0e0765f6853b4, type: 2}
     _baseAmount: 2

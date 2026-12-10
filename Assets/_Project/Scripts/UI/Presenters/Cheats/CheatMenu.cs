@@ -2,7 +2,6 @@
 using UnityEngine;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
-using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Cheats
@@ -74,7 +73,7 @@ namespace WheelOfVertigo.UI.Cheats
         {
             GameSession session = _presenter.CheatSession;
             Zone zone = session.CurrentZone;
-            GUILayout.Label($"Zone {zone.Index}  ·  {ShortName(zone.Definition)}  ·  {session.State}", _label);
+            GUILayout.Label($"Zone {zone.Index}  ·  {ShortName(zone.Definition, "zone_")}  ·  {session.State}", _label);
 
             GUI.enabled = _presenter.CheatCanAct;
             DrawSkip(session);
@@ -105,7 +104,7 @@ namespace WheelOfVertigo.UI.Cheats
             foreach (ZoneDefinition special in session.Rules.SpecialZones)
             {
                 int next = session.Rules.NextZoneOf(session.CurrentZone.Index + 1, special);
-                if (GUILayout.Button($"{ShortName(special)} {next}", _button))
+                if (GUILayout.Button($"{ShortName(special, "zone_")} {next}", _button))
                     _presenter.CheatSkipTo(next, _picker);
             }
             GUILayout.EndHorizontal();
@@ -128,9 +127,10 @@ namespace WheelOfVertigo.UI.Cheats
         private void DrawSliceButton(Wheel wheel, int index)
         {
             WheelSlice slice = wheel.GetSlice(index);
-            string text = slice.IsBomb
-                ? "BOMB"
-                : $"{slice.Reward.DisplayName} {AmountFormatter.FormatMultiplier(slice.Amount)}";
+            // A slice that gives nothing, like the bomb, is named after its kind's asset.
+            string text = slice.Reward != null
+                ? $"{slice.Reward.DisplayName} {slice.Label}"
+                : ShortName(slice.Kind, "slice_kind_").ToUpperInvariant();
             bool selected = _picker.Forced == index;
 
             // Tapping the chosen slice again goes back to a random landing.
@@ -161,8 +161,9 @@ namespace WheelOfVertigo.UI.Cheats
             GUILayout.EndHorizontal();
         }
 
-        private static string ShortName(ZoneDefinition zone) =>
-            zone.name.StartsWith("zone_") ? zone.name.Substring("zone_".Length) : zone.name;
+        // An asset's name without its type prefix: "zone_safe" → "safe".
+        private static string ShortName(Object asset, string prefix) =>
+            asset.name.StartsWith(prefix) ? asset.name.Substring(prefix.Length) : asset.name;
 
         private void CreateStyles()
         {

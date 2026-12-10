@@ -32,7 +32,7 @@ namespace WheelOfVertigo.UI.Presenters
             {
                 if (_session.State == SessionState.Unlocking) _session.ClaimUnlock();
 
-                picker.Forced = FirstRewardSlice(_session.CurrentZone.Wheel);
+                picker.Forced = FirstSafeSlice(_session.CurrentZone.Wheel);
                 _session.Spin();
                 _session.ResolveSpin();
                 _session.AdvanceZone();
@@ -51,7 +51,7 @@ namespace WheelOfVertigo.UI.Presenters
 
             foreach (WheelSlice slice in _session.CurrentZone.Wheel.Slices)
             {
-                if (slice.IsBomb) continue;
+                if (slice.Reward == null) continue;   // a slice that gives nothing, like the bomb
 
                 int total = _session.Inventory.Add(slice.Reward, slice.Amount);
                 _rewardPanelView.GetOrCreateEntry(slice.Reward).AnimateAmount(total);
@@ -91,10 +91,10 @@ namespace WheelOfVertigo.UI.Presenters
             }
         }
 
-        private static int FirstRewardSlice(Wheel wheel)
+        private static int FirstSafeSlice(Wheel wheel)
         {
             for (int i = 0; i < wheel.SliceCount; i++)
-                if (!wheel.GetSlice(i).IsBomb)
+                if (!wheel.GetSlice(i).BustsRun)
                     return i;
 
             return 0;

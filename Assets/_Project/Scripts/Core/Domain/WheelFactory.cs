@@ -23,9 +23,9 @@ namespace WheelOfVertigo.Core.Domain
 
             // The default zone is the risk the player walks through; the special zones are the rewards for getting
             // that far, so their spins must be safe.
-            CheckWheel(rules.DefaultZone, requiredBombs: 1);
+            CheckWheel(rules.DefaultZone, requiredBusts: 1);
             foreach (ZoneDefinition zone in rules.SpecialZones)
-                CheckWheel(zone, requiredBombs: 0);
+                CheckWheel(zone, requiredBusts: 0);
         }
 
         public Wheel Create(int zone, ZoneDefinition definition)
@@ -34,15 +34,13 @@ namespace WheelOfVertigo.Core.Domain
             var slices = new List<WheelSlice>(wheelConfig.Slices.Count);
 
             foreach (SliceData data in wheelConfig.Slices)
-            {
-                int amount = data.Type == SliceType.Bomb ? 0 : _rules.ScaleAmount(data.BaseAmount, zone);
-                slices.Add(new WheelSlice(data.Type, data.Reward, amount));
-            }
+                slices.Add(data.Kind.CreateSlice(data, zone, _rules));
 
             return new Wheel(wheelConfig, slices);
         }
 
-        private static void CheckWheel(ZoneDefinition zone, int requiredBombs)
+        /// <param name="requiredBusts">How many slices must bust the run: the default zone's bomb, or none.</param>
+        private static void CheckWheel(ZoneDefinition zone, int requiredBusts)
         {
             WheelConfig wheel = zone.Wheel;
             if (wheel == null)
@@ -51,19 +49,20 @@ namespace WheelOfVertigo.Core.Domain
             if (wheel.Slices.Count != WheelConfig.SliceCount)
                 throw new ArgumentException($"{wheel.name} has {wheel.Slices.Count} slices, but the wheel art has {WheelConfig.SliceCount}.");
 
+            int busts = 0;
             for (int i = 0; i < wheel.Slices.Count; i++)
             {
                 SliceData slice = wheel.Slices[i];
-                if (slice.Type != SliceType.Reward) continue;
+                if (slice.Kind == null)
+                    throw new ArgumentException($"{wheel.name}: slice {i} has no kind.");
 
-                if (slice.Reward == null)
-                    throw new ArgumentException($"{wheel.name}: slice {i} is a reward slice with no reward.");
-                if (slice.BaseAmount < 1)
-                    throw new ArgumentException($"{wheel.name}: slice {i} gives {slice.BaseAmount} {slice.Reward.name}; it must give at least 1.");
+                slice.Kind.Check(slice, $"{wheel.name}: slice {i}");
+                if (slice.Kind.BustsRun) busts++;
             }
 
-            if (wheel.BombCount != requiredBombs)
-                throw new ArgumentException($"{wheel.name} has {wheel.BombCount} bomb(s), but {zone.name}'s wheel needs exactly {requiredBombs}.");
+            if (busts != requiredBusts)
+                throw new ArgumentException(
+                    $"{wheel.name} has {busts} slice(s) that bust the run, but {zone.name}'s wheel needs exactly {requiredBusts}.");
         }
     }
 }

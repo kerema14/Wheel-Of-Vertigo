@@ -46,7 +46,7 @@ namespace WheelOfVertigo.UI.Installers
             var session = new GameSession(rules, new WheelFactory(rules), picker, wallet, _config.CreateContinueRules());
 
             // The views with buttons publish on the bus; the others get the data they show.
-            _wheelView.Initialize(bus, _config.BombIcon);
+            _wheelView.Initialize(bus);
             _rewardPanelView.Initialize(bus);
             _bombPopupView.Initialize(bus);
             _exitConfirmPopupView.Initialize(bus);

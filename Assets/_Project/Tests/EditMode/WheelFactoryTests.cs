@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using UnityEngine;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
 
@@ -58,7 +59,7 @@ namespace WheelOfVertigo.Tests
         public void Constructor_RejectsARewardSliceWithoutAReward()
         {
             SliceData[] slices = Slices(bombs: 0);
-            slices[3] = new SliceData(SliceType.Reward, null, BaseAmount);
+            slices[3] = _zones.RewardSlice(null, BaseAmount);
             ZoneRules rules = CreateRules(Slices(bombs: 1), slices);
 
             AssertRejects("safe_wheel", () => new WheelFactory(rules));
@@ -68,7 +69,17 @@ namespace WheelOfVertigo.Tests
         public void Constructor_RejectsARewardSliceThatGivesNothing()
         {
             SliceData[] slices = Slices(bombs: 0);
-            slices[3] = new SliceData(SliceType.Reward, _cash, 0);
+            slices[3] = _zones.RewardSlice(_cash, 0);
+            ZoneRules rules = CreateRules(Slices(bombs: 1), slices);
+
+            AssertRejects("safe_wheel", () => new WheelFactory(rules));
+        }
+
+        [Test]
+        public void Constructor_RejectsASliceWithoutAKind()
+        {
+            SliceData[] slices = Slices(bombs: 0);
+            slices[3] = new SliceData(null, _cash, BaseAmount);
             ZoneRules rules = CreateRules(Slices(bombs: 1), slices);
 
             AssertRejects("safe_wheel", () => new WheelFactory(rules));
@@ -91,10 +102,30 @@ namespace WheelOfVertigo.Tests
 
             Wheel wheel = new WheelFactory(rules).Create(11, rules.DefaultZone);
 
-            Assert.IsTrue(wheel.Slices[0].IsBomb);
+            Assert.IsTrue(wheel.Slices[0].BustsRun);
             Assert.AreEqual(0, wheel.Slices[0].Amount);
+            Assert.IsFalse(wheel.Slices[1].BustsRun);
             Assert.AreSame(_cash, wheel.Slices[1].Reward);
             Assert.AreEqual(200, wheel.Slices[1].Amount, "10 zones of 10% growth double the base amount");
+        }
+
+        [Test]
+        public void Create_LetsEachKindChooseHowItsSliceLooks()
+        {
+            Sprite cashIcon = _zones.CreateSprite("cash_icon");
+            Sprite bombIcon = _zones.CreateSprite("bomb_icon");
+            RewardDefinition cash = _zones.CreateReward("cash_with_icon", cashIcon);
+            SliceData[] normal = Slices(bombs: 1);
+            normal[0] = new SliceData(_zones.CreateBombKind(bombIcon), null, 1);
+            normal[1] = _zones.RewardSlice(cash, 1500);
+            ZoneRules rules = CreateRules(normal, Slices(bombs: 0));
+
+            Wheel wheel = new WheelFactory(rules).Create(1, rules.DefaultZone);
+
+            Assert.AreSame(bombIcon, wheel.Slices[0].Icon);
+            Assert.AreEqual(string.Empty, wheel.Slices[0].Label, "the bomb shows its icon alone");
+            Assert.AreSame(cashIcon, wheel.Slices[1].Icon);
+            Assert.AreEqual("x1.5K", wheel.Slices[1].Label);
         }
 
         /// <summary>A normal zone every 2nd zone and a safe zone every 5th, each with its own wheel.</summary>
@@ -110,9 +141,7 @@ namespace WheelOfVertigo.Tests
         {
             var slices = new SliceData[count];
             for (int i = 0; i < count; i++)
-                slices[i] = i < bombs
-                    ? new SliceData(SliceType.Bomb, null, 0)
-                    : new SliceData(SliceType.Reward, _cash, BaseAmount);
+                slices[i] = i < bombs ? _zones.BombSlice() : _zones.RewardSlice(_cash, BaseAmount);
             return slices;
         }
 

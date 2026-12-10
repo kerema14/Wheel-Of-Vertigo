@@ -6,12 +6,26 @@ using WheelOfVertigo.Core.Data;
 namespace WheelOfVertigo.Tests
 {
     /// <summary>
-    /// Builds throwaway zone definitions, wheels and rewards for tests. Fields are set through SerializedObject, as the inspector
-    /// does, so the definitions need no setters just for testing. Call <see cref="DestroyAll"/> in TearDown.
+    /// Builds throwaway zone definitions, wheels, slice kinds and rewards for tests. Fields are set through SerializedObject,
+    /// as the inspector does, so the definitions need no setters just for testing. Call <see cref="DestroyAll"/> in TearDown.
     /// </summary>
     public sealed class TestZones
     {
         private readonly List<Object> _created = new List<Object>();
+
+        /// <summary>One reward kind and one bomb kind (without an icon) for every wheel, like the game's two kind assets.</summary>
+        public RewardSliceKind RewardKind { get; }
+        public BombSliceKind BombKind { get; }
+
+        public TestZones()
+        {
+            RewardKind = CreateKind<RewardSliceKind>();
+            BombKind = CreateBombKind(null);
+        }
+
+        public SliceData RewardSlice(RewardDefinition reward, int baseAmount) => new SliceData(RewardKind, reward, baseAmount);
+
+        public SliceData BombSlice() => new SliceData(BombKind, null, 1);
 
         public ZoneDefinition Create(string name, int interval, params RewardDefinition[] unlocks) =>
             Create(name, interval, null, unlocks);
@@ -45,7 +59,7 @@ namespace WheelOfVertigo.Tests
             for (int i = 0; i < slices.Length; i++)
             {
                 SerializedProperty slice = list.GetArrayElementAtIndex(i);
-                slice.FindPropertyRelative("_type").enumValueIndex = (int)slices[i].Type;
+                slice.FindPropertyRelative("_kind").objectReferenceValue = slices[i].Kind;
                 slice.FindPropertyRelative("_reward").objectReferenceValue = slices[i].Reward;
                 slice.FindPropertyRelative("_baseAmount").intValue = slices[i].BaseAmount;
             }
@@ -55,12 +69,46 @@ namespace WheelOfVertigo.Tests
             return wheel;
         }
 
-        public RewardDefinition CreateReward(string name)
+        public RewardDefinition CreateReward(string name, Sprite icon = null)
         {
             var reward = ScriptableObject.CreateInstance<RewardDefinition>();
             reward.name = name;
+
+            var so = new SerializedObject(reward);
+            so.FindProperty("_icon").objectReferenceValue = icon;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
             _created.Add(reward);
             return reward;
+        }
+
+        public T CreateKind<T>() where T : SliceKind
+        {
+            var kind = ScriptableObject.CreateInstance<T>();
+            _created.Add(kind);
+            return kind;
+        }
+
+        public BombSliceKind CreateBombKind(Sprite icon)
+        {
+            var kind = CreateKind<BombSliceKind>();
+
+            var so = new SerializedObject(kind);
+            so.FindProperty("_icon").objectReferenceValue = icon;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return kind;
+        }
+
+        public Sprite CreateSprite(string name)
+        {
+            var texture = new Texture2D(1, 1);
+            Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), Vector2.zero);
+            sprite.name = name;
+
+            _created.Add(sprite);
+            _created.Add(texture);
+            return sprite;
         }
 
         public void DestroyAll()

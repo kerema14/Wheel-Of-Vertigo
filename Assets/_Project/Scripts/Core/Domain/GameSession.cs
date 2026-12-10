@@ -18,7 +18,6 @@ namespace WheelOfVertigo.Core.Domain
     {
         public int SliceIndex { get; }
         public WheelSlice Slice { get; }
-        public bool IsBomb => Slice.IsBomb;
 
         public SpinResult(int sliceIndex, WheelSlice slice)
         {
@@ -31,7 +30,7 @@ namespace WheelOfVertigo.Core.Domain
     /// One run of the game as a small state machine. It knows nothing about Unity or animation,
     /// so the presenter decides when each step happens and the rules stay unit-testable.
     /// </summary>
-    public sealed class GameSession
+    public sealed class GameSession : ISpinLanding
     {
         private readonly IWheelFactory _wheelFactory;
         private readonly ISlicePicker _picker;
@@ -49,7 +48,7 @@ namespace WheelOfVertigo.Core.Domain
 
         public bool CanSpin => State == SessionState.Ready;
         // The brief allows leaving only in safe and super zones, so walking away can't be used to dodge the bomb.
-        public bool CanLeave => State == SessionState.Ready && !CurrentZone.Wheel.HasBomb;
+        public bool CanLeave => State == SessionState.Ready && !CurrentZone.Wheel.CanBust;
 
         public int ContinuesLeft => ContinueRules.MaxPerRun - ContinuesUsed;
         public int ContinuePrice => ContinueRules.GetPrice(ContinuesUsed);
@@ -83,24 +82,33 @@ namespace WheelOfVertigo.Core.Domain
         }
 
         /// <summary>
-        /// Called when the wheel stops: grants the reward or busts the run. A busted run keeps its rewards
-        /// until the player continues or restarts.
+        /// Called when the wheel stops. The landed slice's kind decides what happens, through <see cref="ISpinLanding"/>:
+        /// a reward moves the run to <see cref="SessionState.Collecting"/>, a bust to <see cref="SessionState.Busted"/>.
+        /// A busted run keeps its rewards until the player continues or restarts.
         /// </summary>
         public SpinResult ResolveSpin()
         {
             EnsureState(SessionState.Spinning, nameof(ResolveSpin));
 
-            if (_pendingResult.IsBomb)
-            {
-                SetState(SessionState.Busted);
-            }
-            else
-            {
-                Inventory.Add(_pendingResult.Slice.Reward, _pendingResult.Slice.Amount);
-                SetState(SessionState.Collecting);
-            }
-
+            _pendingResult.Slice.Land(this);
             return _pendingResult;
+        }
+
+        // Implemented explicitly, so they aren't part of the session's own API: only a landing slice calls them,
+        // from ResolveSpin, and the state check stops any other caller.
+        void ISpinLanding.WinReward(RewardDefinition reward, int amount)
+        {
+            EnsureState(SessionState.Spinning, nameof(ISpinLanding.WinReward));
+
+            Inventory.Add(reward, amount);
+            SetState(SessionState.Collecting);
+        }
+
+        void ISpinLanding.Bust()
+        {
+            EnsureState(SessionState.Spinning, nameof(ISpinLanding.Bust));
+
+            SetState(SessionState.Busted);
         }
 
         /// <summary>

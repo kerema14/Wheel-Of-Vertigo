@@ -5,7 +5,7 @@ using WheelOfVertigo.Core.Domain;
 namespace WheelOfVertigo.Core.Data
 {
     /// <summary>
-    /// The single tuning asset for the game: the zone types, reward growth, the bomb icon, the random seed,
+    /// The single tuning asset for the game: the zone types, reward growth, the random seed,
     /// the wallet's currencies and what a continue costs.
     /// </summary>
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Game Config", fileName = "game_config")]
@@ -18,9 +18,6 @@ namespace WheelOfVertigo.Core.Data
         [SerializeField] private ZoneDefinition[] _zones = Array.Empty<ZoneDefinition>();
         [Tooltip("0.15 means slice amounts grow by 15% of their base amount every zone.")]
         [SerializeField, Min(0f)] private float _rewardGrowthPerZone = 0.15f;
-
-        [Header("Bomb")]
-        [SerializeField] private Sprite _bombIcon;
 
         [Header("Randomness")]
         [Tooltip("0 picks a new seed every run. Any other value replays the same spins, which helps testing.")]
@@ -38,7 +35,6 @@ namespace WheelOfVertigo.Core.Data
         [Tooltip("How many continues one run can buy. 0 turns continues off.")]
         [SerializeField, Min(0)] private int _maxContinuesPerRun = 10;
 
-        public Sprite BombIcon => _bombIcon;
         public int Seed => _seed;
 
         public ZoneRules CreateRules() => new ZoneRules(_zones, _defaultZone, _rewardGrowthPerZone);

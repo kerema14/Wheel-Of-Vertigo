@@ -314,9 +314,7 @@ namespace WheelOfVertigo.Tests
         {
             var slices = new SliceData[WheelConfig.SliceCount];
             for (int i = 0; i < slices.Length; i++)
-                slices[i] = i < slices.Length - bombs
-                    ? new SliceData(SliceType.Reward, _cash, BaseAmount)
-                    : new SliceData(SliceType.Bomb, null, 0);
+                slices[i] = i < slices.Length - bombs ? _zones.RewardSlice(_cash, BaseAmount) : _zones.BombSlice();
             return _zones.CreateWheel(name, slices);
         }
 

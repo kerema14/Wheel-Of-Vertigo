@@ -90,11 +90,13 @@ namespace WheelOfVertigo.UI.Presenters
             _wheelView.PlaySpin(result.SliceIndex, OnSpinStopped);
         }
 
+        // The slice's kind has decided what landing did to the run. The presenter shows the state the run is in now,
+        // so a new kind of slice that wins or busts needs no change here.
         private void OnSpinStopped()
         {
             SpinResult result = _session.ResolveSpin();
 
-            if (result.IsBomb)
+            if (_session.State == SessionState.Busted)
                 PlayBomb(result);
             else
                 PlayReward(result);

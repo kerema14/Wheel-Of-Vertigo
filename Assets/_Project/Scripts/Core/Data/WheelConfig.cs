@@ -4,24 +4,23 @@ using UnityEngine;
 
 namespace WheelOfVertigo.Core.Data
 {
-    public enum SliceType { Reward, Bomb }
-
     /// <summary>One slice of a wheel, edited inside a WheelConfig asset.</summary>
     [Serializable]
     public struct SliceData
     {
-        [SerializeField] private SliceType _type;
-        [SerializeField] private RewardDefinition _reward;   // ignored for bomb slices
+        [Tooltip("What the slice is and does: a slice kind asset, such as slice_kind_reward or slice_kind_bomb.")]
+        [SerializeField] private SliceKind _kind;
+        [SerializeField] private RewardDefinition _reward;   // only used by kinds that give a reward
         [SerializeField, Min(1)] private int _baseAmount;    // amount at zone 1; grows per zone
 
-        public SliceData(SliceType type, RewardDefinition reward, int baseAmount)
+        public SliceData(SliceKind kind, RewardDefinition reward, int baseAmount)
         {
-            _type = type;
+            _kind = kind;
             _reward = reward;
             _baseAmount = baseAmount;
         }
 
-        public SliceType Type => _type;
+        public SliceKind Kind => _kind;
         public RewardDefinition Reward => _reward;
         public int BaseAmount => _baseAmount;
     }
@@ -51,16 +50,5 @@ namespace WheelOfVertigo.Core.Data
         public Color TitleColor => _titleColor;
         public string Subtitle => _subtitle;
         public IReadOnlyList<SliceData> Slices => _slices;
-
-        public int BombCount
-        {
-            get
-            {
-                int count = 0;
-                foreach (SliceData slice in _slices)
-                    if (slice.Type == SliceType.Bomb) count++;
-                return count;
-            }
-        }
     }
 }

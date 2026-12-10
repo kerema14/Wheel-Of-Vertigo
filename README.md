@@ -80,6 +80,7 @@ GameSession (plain C#, unit-tested)
 - **`GameSession`** is a small state machine: `Ready → Spinning → Collecting → Ready`, or `→ Busted` / `→ CashedOut`. A paid continue takes `Busted` back to `Ready`. Arriving at a zone with a guaranteed reward goes through `Unlocking` until it is claimed. It decides every outcome before any animation plays.
   - It depends only on interfaces, so tests drive it with a fixed picker and fake wheels.
   - It has no Unity or DOTween dependencies.
+- **Slice kinds** decide what a slice does. Each slice of a wheel config points to a kind asset, a `SliceKind` ScriptableObject: `RewardSliceKind` or `BombSliceKind`. The kind checks the slice's data, builds the slice for a zone with its icon and label, and applies landing on it to the session through `ISpinLanding`, by winning a reward or busting the run. The factory, the session and the wheel view never check which kind a slice is, and the presenter shows whichever state the session ended up in.
 - **`GamePresenter`** runs the flow. It turns input events into session calls and sequences the animations: spin, then reward fly-in, then zone bar slide, then wheel tier change. While a step is still animating it blocks input.
   - It is a plain C# class. It knows the views only through interfaces such as `IWheelView` and `IBombPopupView`, and its assembly can't see the view classes at all.
   - The tests drive it with a real session and fake views (`GamePresenterTests`).
@@ -100,15 +101,16 @@ Everything is data, set in the Inspector:
 
 | Asset | What it controls |
 |---|---|
-| `Data/game_config.asset` | The default zone type, the ordered list of special zone types, reward growth, bomb icon, seed (0 = random), the wallet's currencies with their starting balances, and the continue currency, price list and limit per run |
+| `Data/game_config.asset` | The default zone type, the ordered list of special zone types, reward growth, seed (0 = random), the wallet's currencies with their starting balances, and the continue currency, price list and limit per run |
 | `Data/Zones/zone_*.asset` | A zone type: its interval, wheel, guaranteed unlocks (in order, repeating) and zone bar colours |
-| `Data/Wheels/wheel_*.asset` | Wheel art, title, subtitle, and each slice's type, reward and base amount |
+| `Data/Wheels/wheel_*.asset` | Wheel art, title, subtitle, and each slice's kind, reward and base amount |
+| `Data/SliceKinds/slice_kind_*.asset` | What a kind of slice does. `slice_kind_reward` gives the slice's reward; `slice_kind_bomb` busts the run and holds the bomb icon |
 | `Data/Rewards/reward_*.asset` | A reward's name, icon and kind |
 | `Data/wheel_spin_settings.asset` | Spin duration, turns, ease, landing jitter, indicator tick and feedback punches |
 
 The game's own rules check this data when it starts, and throw an exception that names the asset to fix:
 - `ZoneRules` rejects a missing default zone, an empty entry in the zone list or in an unlock list, the default zone listed again as a special zone, an interval below 2, and a zone type that can never appear because an earlier type in the list always claims its zones.
-- `WheelFactory` checks every zone type's wheel. Each needs a wheel with 8 slices, and every reward slice needs a reward and an amount of at least 1. The default zone's wheel needs exactly one bomb, and special zones' wheels need none.
+- `WheelFactory` checks every zone type's wheel. Each needs a wheel with 8 slices, and every slice needs a kind. Each kind checks its own slices: a reward slice needs a reward and an amount of at least 1. The default zone's wheel needs exactly one slice that busts the run (the bomb), and special zones' wheels need none.
 - `Wallet` rejects an empty or repeated currency and a negative starting balance. `ContinueRules` needs a currency, at least one price, every price at least 1, and a limit of 0 or more (0 turns continues off). `GameSession` rejects a continue currency the wallet doesn't keep.
 
 A misconfigured wheel therefore stops Play mode with that exception. `GameConfigBuildCheck` runs the same checks before every build and fails the build, and the `GameConfigTests.ShippedConfig_PassesEveryRule` test runs them on the shipped config.
@@ -122,6 +124,13 @@ A zone takes the first type in `GameConfig`'s list whose interval divides its nu
 3. For an info card, make a variant of `ui_item_zone_info_card`, set its zone type and look, and put it under `ui_panel_zone_info`. The panel stacks its cards.
 
 No code changes. `ZoneRulesTests.NewZoneType_NeedsOnlyANewDefinition` covers this case.
+
+### Adding a slice kind
+
+1. Subclass `SliceKind`. Say whether it busts the run, build its `WheelSlice` with an icon, label and amount, and decide in `Land` what landing on it does through `ISpinLanding`.
+2. Create its asset and pick it on wheel slices.
+
+The factory, the session and the views need no change. `GameSessionTests.ResolveSpin_DoesWhatTheSlicesKindDecides` uses a test-only kind that gives twice its reward. A kind whose landing does something new to the run, other than winning a reward or busting, also needs a new `ISpinLanding` method and its presentation.
 
 ## Cheat menu
 
@@ -196,7 +205,7 @@ These follow Unity's *Optimize your game performance for mobile, XR, and the web
 ```
 Assets/_Project/
   Art/        Sprites, Atlases
-  Data/       game_config, wheel_spin_settings, Wheels/, Rewards/
+  Data/       game_config, wheel_spin_settings, Zones/, Wheels/, SliceKinds/, Rewards/
   Fonts/      Oswald Bold SDF (+ outline material)
   Prefabs/UI/ Items/, Panels/, Popups/
   Scenes/     scene_game

@@ -89,6 +89,31 @@ namespace WheelOfVertigo.Tests
         }
 
         [Test]
+        public void ResolveSpin_DoesWhatTheSlicesKindDecides()
+        {
+            var doubleReward = _zones.CreateKind<DoubleRewardSliceKind>();
+            _session = CreateSession(
+                new ContinueRules(_gold, ContinuePrices, MaxContinues),
+                new SliceData(doubleReward, _cash, BaseAmount));
+
+            SpinAndResolve(RewardSlice);
+
+            Assert.AreEqual(SessionState.Collecting, _session.State);
+            Assert.AreEqual(BaseAmount * 2, _session.Inventory.GetAmount(_cash), "a new kind needed no change to the session");
+        }
+
+        [Test]
+        public void LandingCalls_AreRejectedOutsideResolveSpin()
+        {
+            var landing = (ISpinLanding)_session;
+
+            Assert.Throws<InvalidOperationException>(() => landing.Bust());
+            Assert.Throws<InvalidOperationException>(() => landing.WinReward(_cash, BaseAmount));
+            Assert.AreEqual(SessionState.Ready, _session.State);
+            Assert.AreEqual(0, _session.Inventory.Count);
+        }
+
+        [Test]
         public void Continue_PaysAndPlaysTheSameZoneAgainWithTheRewards()
         {
             PlayWinningZones(3);
@@ -379,7 +404,11 @@ namespace WheelOfVertigo.Tests
         }
 
         private GameSession CreateSession(ContinueRules continueRules) =>
-            new GameSession(_rules, new TestWheelFactory(_cash, _normal, _rules), _picker, _wallet, continueRules);
+            CreateSession(continueRules, _zones.RewardSlice(_cash, BaseAmount));
+
+        private GameSession CreateSession(ContinueRules continueRules, SliceData firstSlice) =>
+            new GameSession(
+                _rules, new TestWheelFactory(firstSlice, _zones.BombSlice(), _normal, _rules), _picker, _wallet, continueRules);
 
         private void SpinAndResolve(int sliceIndex)
         {
@@ -402,30 +431,35 @@ namespace WheelOfVertigo.Tests
         private static void AssertNoBomb(Wheel wheel)
         {
             foreach (WheelSlice slice in wheel.Slices)
-                Assert.IsFalse(slice.IsBomb);
+                Assert.IsFalse(slice.BustsRun);
         }
 
-        /// <summary>Normal wheels are [reward, bomb]; every other zone type's wheel is [reward, reward].</summary>
+        /// <summary>
+        /// Normal wheels are [first, bomb]; every other zone type's wheel is [first, first]. The slices are built by
+        /// their kinds, as in the game, without needing wheel config assets.
+        /// </summary>
         private sealed class TestWheelFactory : IWheelFactory
         {
-            private readonly RewardDefinition _reward;
+            private readonly SliceData _first;
+            private readonly SliceData _bomb;
             private readonly ZoneDefinition _normal;
             private readonly ZoneRules _rules;
 
-            public TestWheelFactory(RewardDefinition reward, ZoneDefinition normal, ZoneRules rules)
+            public TestWheelFactory(SliceData first, SliceData bomb, ZoneDefinition normal, ZoneRules rules)
             {
-                _reward = reward;
+                _first = first;
+                _bomb = bomb;
                 _normal = normal;
                 _rules = rules;
             }
 
             public Wheel Create(int zone, ZoneDefinition definition)
             {
-                var reward = new WheelSlice(SliceType.Reward, _reward, _rules.ScaleAmount(BaseAmount, zone));
+                WheelSlice first = _first.Kind.CreateSlice(_first, zone, _rules);
                 WheelSlice second = definition == _normal
-                    ? new WheelSlice(SliceType.Bomb, null, 0)
-                    : reward;
-                return new Wheel(null, new[] { reward, second });
+                    ? _bomb.Kind.CreateSlice(_bomb, zone, _rules)
+                    : first;
+                return new Wheel(null, new[] { first, second });
             }
         }
     }

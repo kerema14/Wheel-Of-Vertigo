@@ -733,11 +733,20 @@ MonoBehaviour:
   _dimAlpha: 0.85
   _showDuration: 0.35
   _hideDuration: 0.2
+  _showFadeDuration: 0.21
+  _showFromScale: 0.7
+  _showEase: 27
+  _hideToScale: 0.8
+  _hideEase: 26
   _canvas: {fileID: 5855570859717142506}
   _raycaster: {fileID: 2753849742731615610}
   _dim: {fileID: 558976712469218228}
   _content: {fileID: 8276700568552272832}
   _contentGroup: {fileID: 2681903477905249358}
+  _iconShakeDelay: 0.2
+  _iconShakeDuration: 0.6
+  _iconShakeAngle: 25
+  _iconShakeVibrato: 12
   _restartButton: {fileID: 3648159584002007146}
   _continueButton: {fileID: 883860704534783146}
   _continueIcon: {fileID: 2818555213170462459}

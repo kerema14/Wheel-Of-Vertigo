@@ -285,9 +285,14 @@ MonoBehaviour:
   _maxIconCount: 6
   _burstRadius: 110
   _burstDuration: 0.3
+  _burstFromScale: 0.4
+  _burstMoveEase: 9
+  _burstScaleEase: 27
   _flyDuration: 0.5
   _stagger: 0.06
   _arrivalScale: 0.5
+  _flyMoveEase: 8
+  _flyScaleEase: 5
 --- !u!223 &183589562
 Canvas:
   m_ObjectHideFlags: 0

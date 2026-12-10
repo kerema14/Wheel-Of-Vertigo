@@ -196,7 +196,7 @@ namespace WheelOfVertigo.UI.Presenters
             if (Phase != PresentationPhase.UnlockPopup) return;
 
             RewardDefinition reward = _session.ClaimUnlock();
-            ClosePopup(_unlockPopupView, () => FlyIntoPanel(reward, amount: 1, _unlockPopupView.IconRect));
+            ClosePopup(_unlockPopupView, () => FlyIntoPanel(reward, GameSession.UnlockAmount, _unlockPopupView.IconRect));
         }
 
         private void PlayBomb(SpinResult result)

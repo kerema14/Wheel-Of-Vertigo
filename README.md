@@ -108,7 +108,9 @@ Everything is data, set in the Inspector:
 | `Data/Wheels/wheel_*.asset` | Wheel art, title, subtitle, and each slice's kind, reward and base amount |
 | `Data/SliceKinds/slice_kind_*.asset` | What a kind of slice does. `slice_kind_reward` gives the slice's reward; `slice_kind_bomb` busts the run and holds the bomb icon |
 | `Data/Rewards/reward_*.asset` | A reward's name, icon and kind |
-| `Data/wheel_spin_settings.asset` | Spin duration, turns, ease, landing jitter, indicator tick and feedback punches |
+| `Data/wheel_spin_settings.asset` | Every number the wheel's animations use: the spin, the indicator tick, the slice punches, the bomb shake and the tier change |
+
+The other views keep their animation tuning as Inspector fields on their own prefab: each popup's show and hide (the unlock popup dims more than the others), the bomb and unlock popups' icon flourishes, the reward entry's count, appear and punch, the zone bar's slide and the zone cards' pulse. The fly-in icons' burst and flight are on the `RewardFlyAnimator` in the scene. The code keeps only fixed numbers, as named constants such as a full turn of 360 degrees.
 
 The game's own rules check this data when it starts, and throw an exception that names the asset to fix:
 - `ZoneRules` rejects a missing default zone, an empty entry in the zone list or in an unlock list, the default zone listed again as a special zone, an interval below 2, and a zone type that can never appear because an earlier type in the list always claims its zones.

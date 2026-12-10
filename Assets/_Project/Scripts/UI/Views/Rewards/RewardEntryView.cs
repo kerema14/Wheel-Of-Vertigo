@@ -16,7 +16,16 @@ namespace WheelOfVertigo.UI.Views
         private const string AmountName = "ui_text_reward_entry_amount_value";
 
         [SerializeField, Min(0.05f)] private float _countDuration = 0.5f;
+        [SerializeField] private Ease _countEase = Ease.OutQuad;
         [SerializeField, Min(0.05f)] private float _appearDuration = 0.25f;
+        [SerializeField] private Ease _appearEase = Ease.OutBack;
+
+        [Header("Punch, as each flying icon lands")]
+        [SerializeField, Min(0f)] private float _punchStrength = 0.2f;
+        [SerializeField, Min(0.05f)] private float _punchDuration = 0.2f;
+        [SerializeField, Min(1)] private int _punchVibrato = 4;
+        [Tooltip("How far each wobble swings back past the entry's size: 0 not at all, 1 as far as the punch.")]
+        [SerializeField, Range(0f, 1f)] private float _punchElasticity = 0.5f;
 
         [Header("References (set from the hierarchy in OnValidate)")]
         [SerializeField] private RectTransform _content;
@@ -38,20 +47,20 @@ namespace WheelOfVertigo.UI.Views
         public void AnimateAmount(int amount)
         {
             _countTween?.Kill();
-            _countTween = DOTween.To(() => _shownAmount, SetShownAmount, amount, _countDuration).SetEase(Ease.OutQuad);
+            _countTween = DOTween.To(() => _shownAmount, SetShownAmount, amount, _countDuration).SetEase(_countEase);
         }
 
         public void PlayAppear()
         {
             _content.DOKill(true);
             _content.localScale = Vector3.zero;
-            _content.DOScale(1f, _appearDuration).SetEase(Ease.OutBack);
+            _content.DOScale(Vector3.one, _appearDuration).SetEase(_appearEase);
         }
 
         public void Punch()
         {
             _content.DOKill(true);
-            _content.DOPunchScale(Vector3.one * 0.2f, 0.2f, 4, 0.5f);
+            _content.DOPunchScale(Vector3.one * _punchStrength, _punchDuration, _punchVibrato, _punchElasticity);
         }
 
         private void SetShownAmount(int amount)

@@ -21,9 +21,15 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField, Range(1, 12)] private int _maxIconCount = 6;
         [SerializeField, Min(0f)] private float _burstRadius = 110f;
         [SerializeField, Min(0.05f)] private float _burstDuration = 0.3f;
+        [Tooltip("The icons start at this scale and grow to full size during the burst.")]
+        [SerializeField, Min(0f)] private float _burstFromScale = 0.4f;
+        [SerializeField] private Ease _burstMoveEase = Ease.OutCubic;
+        [SerializeField] private Ease _burstScaleEase = Ease.OutBack;
         [SerializeField, Min(0.05f)] private float _flyDuration = 0.5f;
         [SerializeField, Min(0f)] private float _stagger = 0.06f;
         [SerializeField, Min(0f)] private float _arrivalScale = 0.5f;
+        [SerializeField] private Ease _flyMoveEase = Ease.InCubic;
+        [SerializeField] private Ease _flyScaleEase = Ease.InQuad;
 
         // A flight pauses while the animator is turned off and plays on once it is back, rather than being killed:
         // the presenter waits for its callback, and a killed sequence never calls back.
@@ -44,17 +50,17 @@ namespace WheelOfVertigo.UI.Views
                 Image image = Get(icon);
                 RectTransform rect = image.rectTransform;
                 rect.position = start;
-                rect.localScale = Vector3.one * 0.4f;
+                rect.localScale = Vector3.one * _burstFromScale;
 
                 Vector3 burst = start + transform.TransformVector(UnityEngine.Random.insideUnitCircle * burstRadius);
 
                 Sequence sequence = DOTween.Sequence()
                     .SetLink(gameObject, TweenLink)
-                    .Append(rect.DOMove(burst, _burstDuration).SetEase(Ease.OutCubic))
-                    .Join(rect.DOScale(1f, _burstDuration).SetEase(Ease.OutBack))
+                    .Append(rect.DOMove(burst, _burstDuration).SetEase(_burstMoveEase))
+                    .Join(rect.DOScale(Vector3.one, _burstDuration).SetEase(_burstScaleEase))
                     .AppendInterval(i * _stagger)
-                    .Append(rect.DOMove(end, _flyDuration).SetEase(Ease.InCubic))
-                    .Join(rect.DOScale(_arrivalScale, _flyDuration).SetEase(Ease.InQuad));
+                    .Append(rect.DOMove(end, _flyDuration).SetEase(_flyMoveEase))
+                    .Join(rect.DOScale(Vector3.one * _arrivalScale, _flyDuration).SetEase(_flyScaleEase));
 
                 sequence.OnComplete(() =>
                 {

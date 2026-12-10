@@ -21,6 +21,14 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField, Range(0f, 1f)] private float _dimAlpha = 0.85f;
         [SerializeField, Min(0.05f)] private float _showDuration = 0.35f;
         [SerializeField, Min(0.05f)] private float _hideDuration = 0.2f;
+        [Tooltip("How long the dim and the content take to fade in. Shorter than the show, so the content is clear while it settles.")]
+        [SerializeField, Min(0.05f)] private float _showFadeDuration = 0.21f;
+        [Tooltip("The content grows from this scale as it shows.")]
+        [SerializeField, Min(0f)] private float _showFromScale = 0.7f;
+        [SerializeField] private Ease _showEase = Ease.OutBack;
+        [Tooltip("The content shrinks to this scale as it hides.")]
+        [SerializeField, Min(0f)] private float _hideToScale = 0.8f;
+        [SerializeField] private Ease _hideEase = Ease.InBack;
 
         // The show and hide sequences pause while the popup is turned off and play on once it is back, rather than
         // being killed: the presenter waits for Hide's callback, and a killed sequence never calls back.
@@ -49,15 +57,15 @@ namespace WheelOfVertigo.UI.Views
             SetShown(true);
 
             SetDimAlpha(0f);
-            _content.localScale = Vector3.one * 0.7f;
+            _content.localScale = Vector3.one * _showFromScale;
             _contentGroup.alpha = 0f;
             _contentGroup.interactable = false;
 
             _sequence = DOTween.Sequence()
                 .SetLink(gameObject, TweenLink)
-                .Append(_dim.DOFade(_dimAlpha, _showDuration * 0.6f))
-                .Join(_content.DOScale(1f, _showDuration).SetEase(Ease.OutBack))
-                .Join(_contentGroup.DOFade(1f, _showDuration * 0.6f))
+                .Append(_dim.DOFade(_dimAlpha, _showFadeDuration))
+                .Join(_content.DOScale(Vector3.one, _showDuration).SetEase(_showEase))
+                .Join(_contentGroup.DOFade(1f, _showFadeDuration))
                 .OnComplete(() => _contentGroup.interactable = true);
 
             OnShow();
@@ -70,7 +78,7 @@ namespace WheelOfVertigo.UI.Views
 
             _sequence = DOTween.Sequence()
                 .SetLink(gameObject, TweenLink)
-                .Append(_content.DOScale(0.8f, _hideDuration).SetEase(Ease.InBack))
+                .Append(_content.DOScale(Vector3.one * _hideToScale, _hideDuration).SetEase(_hideEase))
                 .Join(_contentGroup.DOFade(0f, _hideDuration))
                 .Join(_dim.DOFade(0f, _hideDuration))
                 .OnComplete(() =>

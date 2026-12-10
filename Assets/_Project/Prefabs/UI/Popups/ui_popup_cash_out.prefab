@@ -665,6 +665,11 @@ MonoBehaviour:
   _dimAlpha: 0.85
   _showDuration: 0.35
   _hideDuration: 0.2
+  _showFadeDuration: 0.21
+  _showFromScale: 0.7
+  _showEase: 27
+  _hideToScale: 0.8
+  _hideEase: 26
   _canvas: {fileID: 9118857397464086779}
   _raycaster: {fileID: 3055632031845419980}
   _dim: {fileID: 4674751367193907307}

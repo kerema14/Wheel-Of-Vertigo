@@ -38,10 +38,12 @@ namespace WheelOfVertigo.UI.Views
             iconRect.offsetMin = new Vector2(iconRect.offsetMin.x, hasLabel ? _iconBottomWithAmount : _iconBottomAlone);
         }
 
-        public Tween Punch(float strength, float duration)
+        /// <param name="vibrato">How many times the slice wobbles.</param>
+        /// <param name="elasticity">How far each wobble swings back past the slice's size, from 0 to 1.</param>
+        public Tween Punch(float strength, float duration, int vibrato, float elasticity)
         {
             _content.DOKill(true);
-            return _content.DOPunchScale(Vector3.one * strength, duration, 6, 0.6f);
+            return _content.DOPunchScale(Vector3.one * strength, duration, vibrato, elasticity);
         }
 
         private void OnDisable() => _content.DOKill(true);

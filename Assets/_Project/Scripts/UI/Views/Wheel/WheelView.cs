@@ -30,6 +30,8 @@ namespace WheelOfVertigo.UI.Views
         // the presenter is waiting for, and the game would never take input again.
         private const LinkBehaviour TweenLink = LinkBehaviour.PauseOnDisablePlayOnEnable;
 
+        private const float FullTurnDegrees = 360f;
+
         [SerializeField] private WheelSpinSettings _settings;
         [SerializeField, Min(0f)] private float _sliceRadius = 143f;
 
@@ -50,7 +52,8 @@ namespace WheelOfVertigo.UI.Views
         private Tween _indicatorTween;
         private Sequence _contentSequence;
 
-        private float SliceAngle => 360f / _slices.Length;
+        private float SliceAngle => FullTurnDegrees / _slices.Length;
+        private float HalfSliceAngle => SliceAngle / 2f;
 
         /// <param name="bus">Where the spin button's taps are published.</param>
         public void Initialize(EventBus bus) => _bus = bus;
@@ -85,10 +88,10 @@ namespace WheelOfVertigo.UI.Views
         {
             _spinTween?.Kill();
 
-            float jitter = UnityEngine.Random.Range(-1f, 1f) * _settings.LandingJitter * SliceAngle * 0.5f;
+            float jitter = UnityEngine.Random.Range(-1f, 1f) * _settings.LandingJitter * HalfSliceAngle;
             float landing = sliceIndex * SliceAngle + jitter;
-            float clockwiseDistance = Mathf.Repeat(_angle - landing, 360f);
-            float target = _angle - clockwiseDistance - 360f * _settings.FullTurns;
+            float clockwiseDistance = Mathf.Repeat(_angle - landing, FullTurnDegrees);
+            float target = _angle - clockwiseDistance - FullTurnDegrees * _settings.FullTurns;
 
             _lastTickSlice = TickSliceAt(_angle);
             _spinTween = DOTween.To(() => _angle, SetAngle, target, _settings.SpinDuration)
@@ -98,25 +101,27 @@ namespace WheelOfVertigo.UI.Views
         }
 
         public void PlayWin(int sliceIndex) =>
-            _slices[sliceIndex].Punch(_settings.WinPunchScale, _settings.WinPunchDuration);
+            PunchSlice(sliceIndex, _settings.WinPunchScale, _settings.WinPunchDuration);
 
         public void PlayBomb(int sliceIndex, Action onComplete)
         {
-            _slices[sliceIndex].Punch(_settings.WinPunchScale, _settings.WinPunchDuration);
+            PunchSlice(sliceIndex, _settings.WinPunchScale, _settings.WinPunchDuration);
 
             ResetContentSequence();
-            _contentSequence.Append(_content.DOShakeAnchorPos(_settings.BombShakeDuration, _settings.BombShakeStrength, 30))
+            _contentSequence.Append(_content.DOShakeAnchorPos(
+                    _settings.BombShakeDuration, _settings.BombShakeStrength, _settings.BombShakeVibrato))
                 .OnComplete(() => onComplete?.Invoke());
         }
 
         /// <summary>Shrinks the wheel away, lets the caller swap it while hidden, then pops it back.</summary>
         public void PlayTierChange(Action onHidden, Action onComplete)
         {
-            float half = _settings.TierChangeDuration;
             ResetContentSequence();
-            _contentSequence.Append(_content.DOScale(0f, half).SetEase(Ease.InBack))
+            _contentSequence.Append(_content.DOScale(Vector3.zero, _settings.TierChangeShrinkDuration)
+                    .SetEase(_settings.TierChangeShrinkEase))
                 .AppendCallback(() => onHidden?.Invoke())
-                .Append(_content.DOScale(1f, half * 1.4f).SetEase(Ease.OutBack))
+                .Append(_content.DOScale(Vector3.one, _settings.TierChangeGrowDuration)
+                    .SetEase(_settings.TierChangeGrowEase))
                 .OnComplete(() => onComplete?.Invoke());
         }
 
@@ -124,8 +129,12 @@ namespace WheelOfVertigo.UI.Views
         public void PlayRefresh()
         {
             for (int i = 0; i < _slices.Length; i++)
-                _slices[i].Punch(_settings.WinPunchScale * 0.4f, _settings.WinPunchDuration * 0.6f).SetDelay(i * 0.03f);
+                PunchSlice(i, _settings.RefreshPunchScale, _settings.RefreshPunchDuration)
+                    .SetDelay(i * _settings.RefreshPunchStagger);
         }
+
+        private Tween PunchSlice(int sliceIndex, float strength, float duration) =>
+            _slices[sliceIndex].Punch(strength, duration, _settings.SlicePunchVibrato, _settings.SlicePunchElasticity);
 
         private void SetAngle(float angle)
         {
@@ -140,7 +149,7 @@ namespace WheelOfVertigo.UI.Views
         }
 
         // Counts slice borders passing the indicator, so it flicks once per border like a real peg.
-        private int TickSliceAt(float angle) => Mathf.FloorToInt((angle + SliceAngle * 0.5f) / SliceAngle);
+        private int TickSliceAt(float angle) => Mathf.FloorToInt((angle + HalfSliceAngle) / SliceAngle);
 
         private void TickIndicator()
         {
@@ -148,7 +157,7 @@ namespace WheelOfVertigo.UI.Views
             _indicatorTween?.Kill();
             indicator.localRotation = Quaternion.Euler(0f, 0f, _settings.IndicatorTickAngle);
             _indicatorTween = indicator.DOLocalRotate(Vector3.zero, _settings.IndicatorTickDuration)
-                .SetEase(Ease.OutQuad)
+                .SetEase(_settings.IndicatorTickEase)
                 .SetLink(gameObject, TweenLink);
         }
 
@@ -158,13 +167,13 @@ namespace WheelOfVertigo.UI.Views
             _contentSequence = DOTween.Sequence().SetLink(gameObject, TweenLink);
         }
 
-        /// <summary>Places the slice slots evenly around the wheel, clockwise from the top. Slot i sits at i * 360 / count degrees.</summary>
+        /// <summary>Places the slice slots evenly around the wheel, clockwise from the top. Slot i sits at i slice angles.</summary>
         [ContextMenu("Layout Slices")]
         private void LayoutSlices()
         {
             for (int i = 0; i < _slices.Length; i++)
             {
-                float degrees = i * 360f / _slices.Length;
+                float degrees = i * SliceAngle;
                 float radians = degrees * Mathf.Deg2Rad;
                 var slot = (RectTransform)_slices[i].transform;
                 slot.anchoredPosition = new Vector2(Mathf.Sin(radians), Mathf.Cos(radians)) * _sliceRadius;

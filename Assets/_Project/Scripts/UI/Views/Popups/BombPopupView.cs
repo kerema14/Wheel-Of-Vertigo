@@ -22,6 +22,14 @@ namespace WheelOfVertigo.UI.Views
         private const string MessageName = "ui_text_popup_bomb_message_value";
         private const string IconName = "ui_image_popup_bomb_icon";
 
+        [Header("Icon shake")]
+        [Tooltip("Waits for the popup to grow in before the bomb icon shakes.")]
+        [SerializeField, Min(0f)] private float _iconShakeDelay = 0.2f;
+        [SerializeField, Min(0.05f)] private float _iconShakeDuration = 0.6f;
+        [Tooltip("How far the icon tilts each way, in degrees.")]
+        [SerializeField, Min(0f)] private float _iconShakeAngle = 25f;
+        [SerializeField, Min(1)] private int _iconShakeVibrato = 12;
+
         [Header("References (set from the hierarchy in OnValidate)")]
         [SerializeField] private Button _restartButton;
         [SerializeField] private Button _continueButton;
@@ -53,7 +61,8 @@ namespace WheelOfVertigo.UI.Views
         protected override void OnShow()
         {
             _icon.DOKill(true);
-            _icon.DOShakeRotation(0.6f, new Vector3(0f, 0f, 25f), 12).SetDelay(0.2f);
+            _icon.DOShakeRotation(_iconShakeDuration, Vector3.forward * _iconShakeAngle, _iconShakeVibrato)
+                .SetDelay(_iconShakeDelay);
         }
 
         private void OnEnable()

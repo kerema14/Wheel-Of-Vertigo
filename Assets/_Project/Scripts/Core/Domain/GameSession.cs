@@ -32,6 +32,9 @@ namespace WheelOfVertigo.Core.Domain
     /// </summary>
     public sealed class GameSession : ISpinLanding
     {
+        /// <summary>How many of the zone's guaranteed reward one claim adds to the run.</summary>
+        public const int UnlockAmount = 1;
+
         private readonly IWheelFactory _wheelFactory;
         private readonly ISlicePicker _picker;
         private SpinResult _pendingResult;
@@ -129,7 +132,7 @@ namespace WheelOfVertigo.Core.Domain
         {
             EnsureState(SessionState.Unlocking, nameof(ClaimUnlock));
 
-            Inventory.Add(CurrentZone.Unlock, 1);
+            Inventory.Add(CurrentZone.Unlock, UnlockAmount);
             SetState(SessionState.Ready);
             return CurrentZone.Unlock;
         }

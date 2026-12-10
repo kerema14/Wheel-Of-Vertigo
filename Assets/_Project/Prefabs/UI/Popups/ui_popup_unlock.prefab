@@ -414,12 +414,21 @@ MonoBehaviour:
   _dimAlpha: 0.96
   _showDuration: 0.35
   _hideDuration: 0.2
+  _showFadeDuration: 0.21
+  _showFromScale: 0.7
+  _showEase: 27
+  _hideToScale: 0.8
+  _hideEase: 26
   _canvas: {fileID: 8637392856415964610}
   _raycaster: {fileID: 7950250851195672021}
   _dim: {fileID: 96978197765605470}
   _content: {fileID: 2405259453719706547}
   _contentGroup: {fileID: 4760362762227046139}
   _glowTurnDuration: 12
+  _iconPopDelay: 0.15
+  _iconPopDuration: 0.5
+  _iconPopFromScale: 0.6
+  _iconPopEase: 27
   _claimButton: {fileID: 2917436391361172480}
   _icon: {fileID: 1944595751316829340}
   _nameText: {fileID: 8634348462790710108}

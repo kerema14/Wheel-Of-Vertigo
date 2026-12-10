@@ -18,8 +18,18 @@ MonoBehaviour:
   _landingJitter: 0.6
   _indicatorTickAngle: 18
   _indicatorTickDuration: 0.12
-  _tierChangeDuration: 0.25
+  _indicatorTickEase: 6
+  _slicePunchVibrato: 6
+  _slicePunchElasticity: 0.6
   _winPunchScale: 0.35
   _winPunchDuration: 0.45
+  _refreshPunchScale: 0.14
+  _refreshPunchDuration: 0.27
+  _refreshPunchStagger: 0.03
   _bombShakeDuration: 0.6
   _bombShakeStrength: 25
+  _bombShakeVibrato: 30
+  _tierChangeShrinkDuration: 0.25
+  _tierChangeShrinkEase: 26
+  _tierChangeGrowDuration: 0.35
+  _tierChangeGrowEase: 27

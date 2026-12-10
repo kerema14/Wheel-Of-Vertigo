@@ -6,7 +6,7 @@ namespace WheelOfVertigo.Core.Domain
 {
     public enum SessionState
     {
-        Ready,        // waiting for the player to spin or leave
+        Ready,        // waiting for the player to spin, or to leave if the zone has no bomb
         Spinning,     // a slice has been picked and the wheel is turning
         Collecting,   // a reward was won; the zone advances once the reward animation is done
         Unlocking,    // reached a zone with a guaranteed reward, which is waiting to be claimed
@@ -45,8 +45,8 @@ namespace WheelOfVertigo.Core.Domain
         public SessionState State { get; private set; }
 
         public bool CanSpin => State == SessionState.Ready;
-        // As in Critical Strike, the player may leave at any zone, as long as the wheel isn't spinning.
-        public bool CanLeave => State == SessionState.Ready;
+        // The brief allows leaving only in safe and super zones, so walking away can't be used to dodge the bomb.
+        public bool CanLeave => State == SessionState.Ready && !CurrentZone.Wheel.HasBomb;
 
         public GameSession(ZoneRules rules, IWheelFactory wheelFactory, ISlicePicker picker)
         {
@@ -110,11 +110,12 @@ namespace WheelOfVertigo.Core.Domain
             return CurrentZone.Unlock;
         }
 
-        /// <summary>Leaves the run and keeps the rewards. Only allowed while the wheel isn't spinning.</summary>
+        /// <summary>Leaves the run and keeps the rewards. Only allowed when <see cref="CanLeave"/> is true.</summary>
         public IReadOnlyList<RewardStack> CashOut()
         {
             if (!CanLeave)
-                throw new InvalidOperationException($"Can't leave at zone {CurrentZone.Index} while {State}.");
+                throw new InvalidOperationException(
+                    $"Can't leave at zone {CurrentZone.Index} while {State}: leaving needs an idle wheel without a bomb.");
 
             IReadOnlyList<RewardStack> rewards = Inventory.Snapshot();
             SetState(SessionState.CashedOut);

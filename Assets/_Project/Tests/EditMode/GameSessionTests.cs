@@ -77,9 +77,9 @@ namespace WheelOfVertigo.Tests
         }
 
         [Test]
-        public void CanLeave_AtAnyZoneWhileReady()
+        public void CanLeave_OnlyInZonesWithoutABombWhileReady()
         {
-            Assert.IsTrue(_session.CanLeave, "zone 1 is a normal zone");
+            Assert.IsFalse(_session.CanLeave, "zone 1 is a normal zone, and its wheel has a bomb");
 
             PlayWinningZones(4);
             Assert.AreEqual(5, _session.CurrentZone.Index);
@@ -94,7 +94,27 @@ namespace WheelOfVertigo.Tests
 
             _session.AdvanceZone();
             Assert.AreEqual(6, _session.CurrentZone.Index);
-            Assert.IsTrue(_session.CanLeave, "zone 6 is a normal zone");
+            Assert.IsFalse(_session.CanLeave, "zone 6 is a normal zone");
+        }
+
+        [Test]
+        public void CanLeave_InASuperZoneOnceItsUnlockIsClaimed()
+        {
+            PlayWinningZones(29);
+
+            Assert.AreEqual(30, _session.CurrentZone.Index);
+            Assert.AreSame(_super, _session.CurrentZone.Definition);
+            Assert.IsTrue(_session.CanLeave);
+        }
+
+        [Test]
+        public void CashOut_ThrowsInANormalZone()
+        {
+            PlayWinningZones(1);
+            Assert.AreSame(_normal, _session.CurrentZone.Definition);
+
+            Assert.Throws<InvalidOperationException>(() => _session.CashOut());
+            Assert.AreEqual(SessionState.Ready, _session.State, "a refused cash-out leaves the run as it was");
         }
 
         [Test]
@@ -112,6 +132,9 @@ namespace WheelOfVertigo.Tests
         [Test]
         public void CashOut_ThrowsWhileSpinning()
         {
+            PlayWinningZones(4);
+            Assert.AreSame(_safe, _session.CurrentZone.Definition, "a safe zone, so only the spin stops the cash-out");
+
             _picker.Next = RewardSlice;
             _session.Spin();
 

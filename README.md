@@ -46,7 +46,7 @@ The same moment at 20:9, 16:9 and 4:3. The panels stay pinned to their edges and
   - Reaching one also **unlocks a guaranteed weapon**. It is shown full screen, and **Claim** adds it to the run's rewards.
   - The SUPER ZONE card shows the weapon the next super zone unlocks.
 - Reward amounts grow by 15% of their base value every zone.
-- **Exit** is enabled at any zone while the wheel is idle, as in Critical Strike. It asks for confirmation first, then shows what you walked away with. Safe and super zones are the ones without a bomb.
+- **Exit** is enabled only in safe and super zones, the zones without a bomb, and only while the wheel is idle. In normal zones it stays disabled, so leaving can't be used to dodge the bomb. It asks for confirmation first, then shows what you walked away with.
 - Hitting the bomb shows the bomb popup. **Restart** begins a new run at zone 1.
 
 ## Architecture

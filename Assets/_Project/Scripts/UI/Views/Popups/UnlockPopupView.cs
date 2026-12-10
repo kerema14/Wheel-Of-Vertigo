@@ -55,9 +55,8 @@ namespace WheelOfVertigo.UI.Views
 
         private void OnEnable() => _claimButton.onClick.AddListener(HandleClaimClicked);
 
-        protected override void OnDisable()
+        private void OnDisable()
         {
-            base.OnDisable();
             _claimButton.onClick.RemoveListener(HandleClaimClicked);
             _icon.rectTransform.DOKill(true);
             _glow.DOKill();

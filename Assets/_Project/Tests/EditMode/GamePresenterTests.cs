@@ -91,6 +91,7 @@ namespace WheelOfVertigo.Tests
             Assert.IsFalse(_zoneBar.Animated);
             Assert.AreEqual(1, _zoneInfo.Zone);
             Assert.AreSame(_session.CurrentZone.Wheel, _wheel.BoundWheel);
+            Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
             Assert.IsTrue(_wheel.SpinInteractable);
             Assert.IsFalse(_rewardPanel.ExitInteractable, "zone 1's wheel has a bomb");
         }
@@ -105,6 +106,7 @@ namespace WheelOfVertigo.Tests
 
             Assert.AreEqual(1, _wheel.SpinCount);
             Assert.AreEqual(2, _wheel.SpunTo);
+            Assert.AreEqual(PresentationPhase.Spinning, _presenter.Phase);
             Assert.IsFalse(_wheel.SpinInteractable);
         }
 
@@ -116,6 +118,7 @@ namespace WheelOfVertigo.Tests
             _wheel.Spin.Finish();
 
             Assert.IsTrue(_fly.Fly.IsPlaying);
+            Assert.AreEqual(PresentationPhase.FlyingReward, _presenter.Phase);
             Assert.AreEqual(0, _rewardPanel.GetShownAmount(_cash), "the new row waits, empty, for the icons");
             Assert.AreEqual(1, _zoneBar.Zone);
 
@@ -124,6 +127,7 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(_session.Inventory.GetAmount(_cash), _rewardPanel.GetShownAmount(_cash));
             Assert.AreEqual(2, _zoneBar.Zone);
             Assert.IsTrue(_zoneBar.Animated);
+            Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
             Assert.IsTrue(_wheel.SpinInteractable);
         }
 
@@ -137,9 +141,11 @@ namespace WheelOfVertigo.Tests
             _bus.Publish(new SpinRequestedEvent());
             _wheel.Spin.Finish();
             Assert.IsFalse(_bombPopup.IsShown, "the popup waits for the bomb animation");
+            Assert.AreEqual(PresentationPhase.PlayingBomb, _presenter.Phase);
             _wheel.Bomb.Finish();
 
             Assert.IsTrue(_bombPopup.IsShown);
+            Assert.AreEqual(PresentationPhase.BombPopup, _presenter.Phase);
             Assert.AreEqual(ContinuePrices[0], _bombPopup.Price);
             Assert.AreEqual(StartingGold, _bombPopup.Balance);
             Assert.AreEqual(MaxContinues, _bombPopup.ContinuesLeft);
@@ -175,6 +181,30 @@ namespace WheelOfVertigo.Tests
             Assert.IsTrue(_bombPopup.IsShown);
             Assert.AreEqual(SessionState.Busted, _session.State);
             Assert.IsFalse(_wheel.SpinInteractable);
+        }
+
+        [Test]
+        public void ClosingPopup_TakesNoInputUntilItIsGone()
+        {
+            WinZones(1);
+            Bust();
+            int spins = _wheel.SpinCount;
+            _bombPopup.WaitsToHide = true;
+
+            _bus.Publish(new ContinueRequestedEvent());
+
+            Assert.AreEqual(PresentationPhase.ClosingPopup, _presenter.Phase);
+            Assert.AreEqual(SessionState.Ready, _session.State, "the session has already taken the payment");
+            Assert.IsFalse(_wheel.SpinInteractable);
+
+            _bus.Publish(new RestartRequestedEvent());
+            _bus.Publish(new SpinRequestedEvent());
+            _bombPopup.Hiding.Finish();
+
+            Assert.AreEqual(2, _session.CurrentZone.Index, "the restart tap was ignored");
+            Assert.AreEqual(spins, _wheel.SpinCount, "the spin tap was ignored");
+            Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
+            Assert.IsTrue(_wheel.SpinInteractable);
         }
 
         [Test]
@@ -246,17 +276,40 @@ namespace WheelOfVertigo.Tests
         }
 
         [Test]
+        public void ExitPopup_HoldsTheWheelUntilThePlayerChooses()
+        {
+            WinZones(4);
+            int spins = _wheel.SpinCount;
+
+            _bus.Publish(new ExitRequestedEvent());
+
+            Assert.AreEqual(PresentationPhase.ExitPopup, _presenter.Phase);
+            Assert.IsFalse(_wheel.SpinInteractable);
+            Assert.IsFalse(_rewardPanel.ExitInteractable);
+            _bus.Publish(new SpinRequestedEvent());
+            Assert.AreEqual(spins, _wheel.SpinCount, "no spin behind the popup");
+
+            _bus.Publish(new StayRequestedEvent());
+
+            Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
+            Assert.IsTrue(_wheel.SpinInteractable);
+            Assert.IsTrue(_rewardPanel.ExitInteractable);
+        }
+
+        [Test]
         public void ReachingASuperZone_ShowsItsUnlockOnceTheNewWheelIsIn()
         {
             WinZones(1);
             WinSpin();
 
             Assert.IsTrue(_wheel.TierChange.IsPlaying);
+            Assert.AreEqual(PresentationPhase.ChangingWheel, _presenter.Phase);
             Assert.IsFalse(_unlockPopup.IsShown, "the unlock waits for the new wheel");
 
             _wheel.TierChange.Finish();
 
             Assert.AreSame(_session.CurrentZone.Wheel, _wheel.BoundWheel);
+            Assert.AreEqual(PresentationPhase.UnlockPopup, _presenter.Phase);
             Assert.IsTrue(_unlockPopup.IsShown);
             Assert.AreSame(_unlock, _unlockPopup.Reward);
             Assert.IsFalse(_wheel.SpinInteractable, "the unlock must be claimed first");
@@ -273,12 +326,15 @@ namespace WheelOfVertigo.Tests
 
             Assert.IsFalse(_unlockPopup.IsShown);
             Assert.IsTrue(_fly.Fly.IsPlaying);
+            Assert.AreEqual(PresentationPhase.FlyingReward, _presenter.Phase);
             Assert.IsTrue(_session.CanSpin, "the session already holds the unlock");
             Assert.IsFalse(_wheel.SpinInteractable);
 
             _fly.Fly.Finish();
 
             Assert.AreEqual(1, _rewardPanel.GetShownAmount(_unlock));
+            Assert.AreEqual(3, _session.CurrentZone.Index, "claiming doesn't move the run on");
+            Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
             Assert.IsTrue(_wheel.SpinInteractable);
             Assert.IsTrue(_rewardPanel.ExitInteractable, "a super zone's wheel has no bomb");
         }
@@ -298,6 +354,26 @@ namespace WheelOfVertigo.Tests
 
             _wheel.TierChange.Finish();
             Assert.IsTrue(_wheel.SpinInteractable);
+        }
+
+        [Test]
+        public void PopupChoices_AreIgnoredWhileTheirPopupIsNotUp()
+        {
+            WinZones(1);
+            int clears = _rewardPanel.ClearCount;
+
+            _bus.Publish(new RestartRequestedEvent());
+            _bus.Publish(new ContinueRequestedEvent());
+            _bus.Publish(new ClaimRequestedEvent());
+            _bus.Publish(new LeaveConfirmedEvent());
+            _bus.Publish(new StayRequestedEvent());
+            _bus.Publish(new CollectRequestedEvent());
+
+            Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
+            Assert.AreEqual(SessionState.Ready, _session.State);
+            Assert.AreEqual(2, _session.CurrentZone.Index, "the run was not restarted");
+            Assert.AreEqual(clears, _rewardPanel.ClearCount);
+            Assert.AreEqual(0, _walletView.AnimateCount);
         }
 
         [Test]

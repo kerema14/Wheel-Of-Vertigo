@@ -49,9 +49,8 @@ namespace WheelOfVertigo.UI.Views
 
         private void OnEnable() => _collectButton.onClick.AddListener(HandleCollectClicked);
 
-        protected override void OnDisable()
+        private void OnDisable()
         {
-            base.OnDisable();
             _collectButton.onClick.RemoveListener(HandleCollectClicked);
         }
 

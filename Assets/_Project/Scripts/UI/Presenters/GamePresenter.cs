@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
 using WheelOfVertigo.Core.Utils;
@@ -11,6 +12,9 @@ namespace WheelOfVertigo.UI.Presenters
     /// in order. It only knows the views through their interfaces, and its assembly can't even see the view classes,
     /// so it runs the same with the scene's views and with the tests' fakes. Views never talk to the session, and the
     /// session never knows about views.
+    /// Each step of the flow is a named method that starts an animation and hands it the next step to run. The step
+    /// being shown is kept in <see cref="Phase"/>, which, together with the session's state, decides which input is
+    /// accepted.
     /// </summary>
     public sealed partial class GamePresenter : IDisposable
     {
@@ -28,7 +32,6 @@ namespace WheelOfVertigo.UI.Presenters
         private readonly List<IDisposable> _subscriptions;
 
         private WheelConfig _shownWheel;
-        private bool _isAnimating;   // true while a presentation step must finish before the player acts again
 
         public GamePresenter(
             GameSession session,
@@ -70,6 +73,14 @@ namespace WheelOfVertigo.UI.Presenters
             _session.StateChanged += OnStateChanged;
         }
 
+        /// <summary>What the presenter is showing, and so which input it accepts.</summary>
+        public PresentationPhase Phase { get; private set; }
+
+        // The session says whether the rules allow it; the phase says whether the screen is ready for it.
+        private bool CanSpinNow => Phase == PresentationPhase.Idle && _session.CanSpin;
+
+        private bool CanLeaveNow => Phase == PresentationPhase.Idle && _session.CanLeave;
+
         /// <summary>Shows the first run. Call it once every view is set up.</summary>
         public void Start() => ShowNewRun();
 
@@ -84,9 +95,10 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnSpinRequested(SpinRequestedEvent _)
         {
-            if (!CanAct(_session.CanSpin)) return;
+            if (!CanSpinNow) return;
 
             SpinResult result = _session.Spin();
+            SetPhase(PresentationPhase.Spinning);
             _wheelView.PlaySpin(result.SliceIndex, OnSpinStopped);
         }
 
@@ -104,64 +116,99 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void PlayReward(SpinResult result)
         {
-            RewardDefinition reward = result.Slice.Reward;
-            int total = _session.Inventory.GetAmount(reward);
-            IRewardEntryView entry = _rewardPanelView.GetOrCreateEntry(reward);
-
             _wheelView.PlayWin(result.SliceIndex);
-            _rewardFlyAnimator.Play(
-                reward.Icon,
-                result.Slice.Amount,
-                _wheelView.GetSliceIcon(result.SliceIndex),
-                entry.IconRect,
-                entry.Punch,
-                () =>
-                {
-                    entry.AnimateAmount(total);
-                    AdvanceZone();
-                });
+            FlyIntoPanel(result.Slice.Reward, result.Slice.Amount, _wheelView.GetSliceIcon(result.SliceIndex));
+        }
+
+        // The reward's row is added empty if it is new, so the icons have somewhere to land. It counts up once they do.
+        private void FlyIntoPanel(RewardDefinition reward, int amount, RectTransform from)
+        {
+            IRewardEntryView entry = _rewardPanelView.GetOrCreateEntry(reward);
+            int total = _session.Inventory.GetAmount(reward);
+
+            SetPhase(PresentationPhase.FlyingReward);
+            _rewardFlyAnimator.Play(reward.Icon, amount, from, entry.IconRect, entry.Punch, () => OnRewardLanded(entry, total));
+        }
+
+        // A won reward still has to move the run on to the next zone. A claimed unlock was its zone's last step.
+        private void OnRewardLanded(IRewardEntryView entry, int total)
+        {
+            entry.AnimateAmount(total);
+
+            if (_session.State == SessionState.Collecting)
+                AdvanceZone();
+            else
+                ReturnToIdle();
         }
 
         private void AdvanceZone()
         {
             _session.AdvanceZone();
-            ShowZone(animate: true, onShown: ShowUnlockIfAny);
+            ShowZone(animate: true);
         }
 
-        // A zone with a guaranteed reward presents it once the bar and the wheel have settled on the zone.
-        private void ShowUnlockIfAny()
+        // A zone of a new type swaps its wheel in with an animation. The first wheel of the game just appears.
+        private void ShowZone(bool animate)
+        {
+            Zone zone = _session.CurrentZone;
+            _zoneBarView.ShowZone(zone.Index, animate);
+            _zoneInfoView.Show(zone.Index);
+
+            bool isNewWheel = _shownWheel != null && _shownWheel != zone.Wheel.Config;
+            if (isNewWheel)
+            {
+                SetPhase(PresentationPhase.ChangingWheel);
+                _wheelView.PlayTierChange(BindCurrentWheel, OnZoneShown);
+            }
+            else
+            {
+                BindCurrentWheel();
+                if (animate) _wheelView.PlayRefresh();
+                OnZoneShown();
+            }
+        }
+
+        private void BindCurrentWheel()
+        {
+            Wheel wheel = _session.CurrentZone.Wheel;
+            _shownWheel = wheel.Config;
+            _wheelView.Bind(wheel);
+        }
+
+        // Every zone ends up here once the bar and the wheel have settled on it. A zone with a guaranteed reward
+        // presents it before the wheel can be spun.
+        private void OnZoneShown()
         {
             if (_session.State == SessionState.Unlocking)
-                _unlockPopupView.Show(_session.CurrentZone.Unlock);
+                ShowUnlockPopup();
+            else
+                ReturnToIdle();
+        }
+
+        private void ShowUnlockPopup()
+        {
+            SetPhase(PresentationPhase.UnlockPopup);
+            _unlockPopupView.Show(_session.CurrentZone.Unlock);
         }
 
         private void OnClaimRequested(ClaimRequestedEvent _)
         {
-            if (_session.State != SessionState.Unlocking) return;
+            if (Phase != PresentationPhase.UnlockPopup) return;
 
-            SetAnimating(true);
             RewardDefinition reward = _session.ClaimUnlock();
-            int total = _session.Inventory.GetAmount(reward);
-            IRewardEntryView entry = _rewardPanelView.GetOrCreateEntry(reward);
-
-            _unlockPopupView.Hide(() => _rewardFlyAnimator.Play(
-                reward.Icon,
-                1,
-                _unlockPopupView.IconRect,
-                entry.IconRect,
-                entry.Punch,
-                () =>
-                {
-                    entry.AnimateAmount(total);
-                    SetAnimating(false);
-                }));
+            ClosePopup(_unlockPopupView, () => FlyIntoPanel(reward, amount: 1, _unlockPopupView.IconRect));
         }
 
-        private void PlayBomb(SpinResult result) => _wheelView.PlayBomb(result.SliceIndex, ShowBombPopup);
+        private void PlayBomb(SpinResult result)
+        {
+            SetPhase(PresentationPhase.PlayingBomb);
+            _wheelView.PlayBomb(result.SliceIndex, ShowBombPopup);
+        }
 
         // The run's rewards stay in the panel: they are only lost if the player restarts instead of continuing.
         private void ShowBombPopup()
         {
+            SetPhase(PresentationPhase.BombPopup);
             RewardDefinition currency = _session.ContinueRules.Currency;
             _bombPopupView.Show(
                 currency,
@@ -173,35 +220,67 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnContinueRequested(ContinueRequestedEvent _)
         {
-            if (!_session.CanContinue) return;
+            if (Phase != PresentationPhase.BombPopup || !_session.CanContinue) return;
 
             _session.Continue();
-            _bombPopupView.Hide(() => _walletView.AnimateBalances(_session.Wallet));
+            ClosePopup(_bombPopupView, OnContinued);
+        }
+
+        // The session took the payment at once; the balance counts down once the popup is out of the way.
+        private void OnContinued()
+        {
+            _walletView.AnimateBalances(_session.Wallet);
+            ReturnToIdle();
+        }
+
+        private void OnRestartRequested(RestartRequestedEvent _)
+        {
+            if (Phase != PresentationPhase.BombPopup) return;
+
+            ClosePopup(_bombPopupView, RestartRun);
         }
 
         private void OnExitRequested(ExitRequestedEvent _)
         {
-            if (!CanAct(_session.CanLeave)) return;
+            if (!CanLeaveNow) return;
 
+            SetPhase(PresentationPhase.ExitPopup);
             _exitConfirmPopupView.Show(_session.Inventory.Count);
         }
 
-        private void OnLeaveConfirmed(LeaveConfirmedEvent _) => _exitConfirmPopupView.Hide(() =>
+        private void OnStayRequested(StayRequestedEvent _)
         {
-            if (_session.CanLeave)
-                _cashOutPopupView.Show(_session.CashOut());
-        });
+            if (Phase != PresentationPhase.ExitPopup) return;
 
-        private void OnStayRequested(StayRequestedEvent _) => _exitConfirmPopupView.Hide();
+            ClosePopup(_exitConfirmPopupView, ReturnToIdle);
+        }
 
-        private void OnRestartRequested(RestartRequestedEvent _) => _bombPopupView.Hide(RestartRun);
+        private void OnLeaveConfirmed(LeaveConfirmedEvent _)
+        {
+            if (Phase != PresentationPhase.ExitPopup) return;
+
+            ClosePopup(_exitConfirmPopupView, ShowCashOutPopup);
+        }
+
+        private void ShowCashOutPopup()
+        {
+            SetPhase(PresentationPhase.CashOutPopup);
+            _cashOutPopupView.Show(_session.CashOut());
+        }
+
+        private void OnCollectRequested(CollectRequestedEvent _)
+        {
+            if (Phase != PresentationPhase.CashOutPopup) return;
+
+            ClosePopup(_cashOutPopupView, OnCollected);
+        }
 
         // CashOut already put the currencies in the wallet; the balances count up once the summary is out of the way.
-        private void OnCollectRequested(CollectRequestedEvent _) => _cashOutPopupView.Hide(() =>
+        private void OnCollected()
         {
             _walletView.AnimateBalances(_session.Wallet);
             RestartRun();
-        });
+        }
 
         private void RestartRun()
         {
@@ -213,57 +292,30 @@ namespace WheelOfVertigo.UI.Presenters
         {
             _rewardPanelView.Clear();
             ShowZone(animate: false);
+        }
+
+        // No input is taken while a popup animates out; the next step runs once it is gone.
+        private void ClosePopup(IPopupView popup, Action onClosed)
+        {
+            SetPhase(PresentationPhase.ClosingPopup);
+            popup.Hide(onClosed);
+        }
+
+        private void ReturnToIdle() => SetPhase(PresentationPhase.Idle);
+
+        private void SetPhase(PresentationPhase phase)
+        {
+            Phase = phase;
             RefreshInteractivity();
         }
 
-        private void ShowZone(bool animate, Action onShown = null)
-        {
-            Zone zone = _session.CurrentZone;
-            _zoneBarView.ShowZone(zone.Index, animate);
-            _zoneInfoView.Show(zone.Index);
-
-            if (_shownWheel == null)
-            {
-                BindWheel(zone);
-                onShown?.Invoke();
-            }
-            else if (_shownWheel != zone.Wheel.Config)
-            {
-                SetAnimating(true);
-                _wheelView.PlayTierChange(() => BindWheel(zone), () =>
-                {
-                    SetAnimating(false);
-                    onShown?.Invoke();
-                });
-            }
-            else
-            {
-                BindWheel(zone);
-                if (animate) _wheelView.PlayRefresh();
-                onShown?.Invoke();
-            }
-        }
-
-        private void BindWheel(Zone zone)
-        {
-            _shownWheel = zone.Wheel.Config;
-            _wheelView.Bind(zone.Wheel);
-        }
-
-        private bool CanAct(bool sessionAllows) => sessionAllows && !_isAnimating;
-
-        private void SetAnimating(bool animating)
-        {
-            _isAnimating = animating;
-            RefreshInteractivity();
-        }
-
+        // The buttons follow both the phase and the session's state, so a change to either refreshes them.
         private void OnStateChanged(SessionState state) => RefreshInteractivity();
 
         private void RefreshInteractivity()
         {
-            _wheelView.SetSpinInteractable(CanAct(_session.CanSpin));
-            _rewardPanelView.SetExitInteractable(CanAct(_session.CanLeave));
+            _wheelView.SetSpinInteractable(CanSpinNow);
+            _rewardPanelView.SetExitInteractable(CanLeaveNow);
         }
     }
 }

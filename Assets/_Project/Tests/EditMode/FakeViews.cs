@@ -8,7 +8,8 @@ using WheelOfVertigo.UI.Presenters;
 namespace WheelOfVertigo.Tests
 {
     // Stand-ins for the scene's views, for GamePresenterTests. They record what the presenter asked of them.
-    // Animations wait until the test calls Finish, so a test can act while one is still playing; popups hide at once.
+    // Animations wait until the test calls Finish, so a test can act while one is still playing; popups hide at once
+    // unless the test asks one to wait.
 
     /// <summary>An animation's completion callback, held until the test finishes the animation.</summary>
     internal sealed class PendingAnimation
@@ -158,10 +159,19 @@ namespace WheelOfVertigo.Tests
     {
         public bool IsShown { get; protected set; }
 
+        /// <summary>When set, Hide waits for the test to finish <see cref="Hiding"/>, like a popup animating out.</summary>
+        public bool WaitsToHide { get; set; }
+
+        public PendingAnimation Hiding { get; } = new PendingAnimation();
+
         public void Hide(Action onHidden = null)
         {
-            IsShown = false;
-            onHidden?.Invoke();
+            Hiding.Start(() =>
+            {
+                IsShown = false;
+                onHidden?.Invoke();
+            });
+            if (!WaitsToHide) Hiding.Finish();
         }
     }
 

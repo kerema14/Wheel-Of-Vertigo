@@ -25,6 +25,11 @@ namespace WheelOfVertigo.UI.Views
         private const string TitleTextName = "ui_text_wheel_title_value";
         private const string SubtitleTextName = "ui_text_wheel_subtitle_value";
 
+        // Every tween here is linked to the wheel's GameObject: it pauses while the wheel is turned off, plays on once
+        // the wheel is back, and is killed if the wheel is destroyed. Killing it on disable would drop the callback
+        // the presenter is waiting for, and the game would never take input again.
+        private const LinkBehaviour TweenLink = LinkBehaviour.PauseOnDisablePlayOnEnable;
+
         [SerializeField] private WheelSpinSettings _settings;
         [SerializeField, Min(0f)] private float _sliceRadius = 143f;
 
@@ -88,6 +93,7 @@ namespace WheelOfVertigo.UI.Views
             _lastTickSlice = TickSliceAt(_angle);
             _spinTween = DOTween.To(() => _angle, SetAngle, target, _settings.SpinDuration)
                 .SetEase(_settings.SpinEase)
+                .SetLink(gameObject, TweenLink)
                 .OnComplete(() => onComplete?.Invoke());
         }
 
@@ -141,13 +147,15 @@ namespace WheelOfVertigo.UI.Views
             RectTransform indicator = _indicatorImage.rectTransform;
             _indicatorTween?.Kill();
             indicator.localRotation = Quaternion.Euler(0f, 0f, _settings.IndicatorTickAngle);
-            _indicatorTween = indicator.DOLocalRotate(Vector3.zero, _settings.IndicatorTickDuration).SetEase(Ease.OutQuad);
+            _indicatorTween = indicator.DOLocalRotate(Vector3.zero, _settings.IndicatorTickDuration)
+                .SetEase(Ease.OutQuad)
+                .SetLink(gameObject, TweenLink);
         }
 
         private void ResetContentSequence()
         {
             _contentSequence?.Kill(true);
-            _contentSequence = DOTween.Sequence();
+            _contentSequence = DOTween.Sequence().SetLink(gameObject, TweenLink);
         }
 
         /// <summary>Places the slice slots evenly around the wheel, clockwise from the top. Slot i sits at i * 360 / count degrees.</summary>
@@ -172,13 +180,7 @@ namespace WheelOfVertigo.UI.Views
 
         private void OnEnable() => _spinButton.onClick.AddListener(HandleSpinClicked);
 
-        private void OnDisable()
-        {
-            _spinButton.onClick.RemoveListener(HandleSpinClicked);
-            _spinTween?.Kill();   // don't let a running spin call back into a disabled view
-            _indicatorTween?.Kill();
-            _contentSequence?.Kill();
-        }
+        private void OnDisable() => _spinButton.onClick.RemoveListener(HandleSpinClicked);
 
         private void HandleSpinClicked() => _bus.Publish(new SpinRequestedEvent());
 

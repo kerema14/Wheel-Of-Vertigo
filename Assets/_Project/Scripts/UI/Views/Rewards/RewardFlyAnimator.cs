@@ -25,8 +25,11 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField, Min(0f)] private float _stagger = 0.06f;
         [SerializeField, Min(0f)] private float _arrivalScale = 0.5f;
 
+        // A flight pauses while the animator is turned off and plays on once it is back, rather than being killed:
+        // the presenter waits for its callback, and a killed sequence never calls back.
+        private const LinkBehaviour TweenLink = LinkBehaviour.PauseOnDisablePlayOnEnable;
+
         private readonly Stack<Image> _pool = new Stack<Image>();
-        private readonly List<Sequence> _running = new List<Sequence>();
 
         public void Play(Sprite icon, int amount, RectTransform from, RectTransform to, Action onIconArrived, Action onComplete)
         {
@@ -46,6 +49,7 @@ namespace WheelOfVertigo.UI.Views
                 Vector3 burst = start + transform.TransformVector(UnityEngine.Random.insideUnitCircle * burstRadius);
 
                 Sequence sequence = DOTween.Sequence()
+                    .SetLink(gameObject, TweenLink)
                     .Append(rect.DOMove(burst, _burstDuration).SetEase(Ease.OutCubic))
                     .Join(rect.DOScale(1f, _burstDuration).SetEase(Ease.OutBack))
                     .AppendInterval(i * _stagger)
@@ -54,12 +58,10 @@ namespace WheelOfVertigo.UI.Views
 
                 sequence.OnComplete(() =>
                 {
-                    _running.Remove(sequence);
                     Release(image);
                     onIconArrived?.Invoke();
                     if (--remaining == 0) onComplete?.Invoke();
                 });
-                _running.Add(sequence);
             }
         }
 
@@ -75,13 +77,6 @@ namespace WheelOfVertigo.UI.Views
         {
             image.gameObject.SetActive(false);
             _pool.Push(image);
-        }
-
-        private void OnDisable()
-        {
-            foreach (Sequence sequence in _running)
-                sequence.Kill();
-            _running.Clear();
         }
     }
 }

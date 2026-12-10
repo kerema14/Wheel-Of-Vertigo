@@ -62,9 +62,8 @@ namespace WheelOfVertigo.UI.Views
             _continueButton.onClick.AddListener(HandleContinueClicked);
         }
 
-        protected override void OnDisable()
+        private void OnDisable()
         {
-            base.OnDisable();
             _restartButton.onClick.RemoveListener(HandleRestartClicked);
             _continueButton.onClick.RemoveListener(HandleContinueClicked);
             _icon.DOKill(true);

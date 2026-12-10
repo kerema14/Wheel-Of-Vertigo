@@ -37,9 +37,8 @@ namespace WheelOfVertigo.UI.Views
             _stayButton.onClick.AddListener(HandleStayClicked);
         }
 
-        protected override void OnDisable()
+        private void OnDisable()
         {
-            base.OnDisable();
             _leaveButton.onClick.RemoveListener(HandleLeaveClicked);
             _stayButton.onClick.RemoveListener(HandleStayClicked);
         }

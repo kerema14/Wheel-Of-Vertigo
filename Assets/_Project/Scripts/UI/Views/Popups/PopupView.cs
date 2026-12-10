@@ -22,6 +22,10 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField, Min(0.05f)] private float _showDuration = 0.35f;
         [SerializeField, Min(0.05f)] private float _hideDuration = 0.2f;
 
+        // The show and hide sequences pause while the popup is turned off and play on once it is back, rather than
+        // being killed: the presenter waits for Hide's callback, and a killed sequence never calls back.
+        private const LinkBehaviour TweenLink = LinkBehaviour.PauseOnDisablePlayOnEnable;
+
         [Header("References (set from the hierarchy in OnValidate)")]
         [SerializeField] private Canvas _canvas;
         [SerializeField] private GraphicRaycaster _raycaster;
@@ -50,6 +54,7 @@ namespace WheelOfVertigo.UI.Views
             _contentGroup.interactable = false;
 
             _sequence = DOTween.Sequence()
+                .SetLink(gameObject, TweenLink)
                 .Append(_dim.DOFade(_dimAlpha, _showDuration * 0.6f))
                 .Join(_content.DOScale(1f, _showDuration).SetEase(Ease.OutBack))
                 .Join(_contentGroup.DOFade(1f, _showDuration * 0.6f))
@@ -64,6 +69,7 @@ namespace WheelOfVertigo.UI.Views
             _contentGroup.interactable = false;
 
             _sequence = DOTween.Sequence()
+                .SetLink(gameObject, TweenLink)
                 .Append(_content.DOScale(0.8f, _hideDuration).SetEase(Ease.InBack))
                 .Join(_contentGroup.DOFade(0f, _hideDuration))
                 .Join(_dim.DOFade(0f, _hideDuration))
@@ -87,8 +93,6 @@ namespace WheelOfVertigo.UI.Views
 
         // Popups start hidden whatever the scene says, so turning one on to edit it can't leave it showing.
         protected virtual void Awake() => SetShown(false);
-
-        protected virtual void OnDisable() => _sequence?.Kill();
 
         protected virtual void OnValidate()
         {

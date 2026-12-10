@@ -16,7 +16,7 @@ namespace WheelOfVertigo.UI.Presenters
         internal GameSession CheatSession => _session;
 
         /// <summary>True when the wheel is idle and nothing is animating, the same moments the player could spin.</summary>
-        internal bool CheatCanAct => CanAct(_session.CanSpin);
+        internal bool CheatCanAct => CanSpinNow;
 
         /// <summary>
         /// Wins every zone up to <paramref name="zone"/> instantly, claiming unlocks on the way. The target zone's
@@ -40,8 +40,7 @@ namespace WheelOfVertigo.UI.Presenters
             picker.Forced = forced;
 
             ShowInventory();
-            ShowZone(animate: false, onShown: ShowUnlockIfAny);
-            RefreshInteractivity();
+            ShowZone(animate: false);   // ends with the target zone's unlock popup, or back to idle
         }
 
         /// <summary>Adds every reward on the current wheel, at its slice amount, to fill the reward list quickly.</summary>

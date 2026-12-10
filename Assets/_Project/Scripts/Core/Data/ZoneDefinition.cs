@@ -43,13 +43,5 @@ namespace WheelOfVertigo.Core.Data
         public WheelConfig Wheel => _wheel;
         public IReadOnlyList<RewardDefinition> Unlocks => _unlocks;
         public ZoneStyle Style => _style;
-
-        private void OnValidate()
-        {
-            if (_wheel == null)
-                Debug.LogWarning($"{name}: no wheel assigned.", this);
-            if (Array.IndexOf(_unlocks, null) >= 0)
-                Debug.LogWarning($"{name}: an unlock entry is empty.", this);
-        }
     }
 }

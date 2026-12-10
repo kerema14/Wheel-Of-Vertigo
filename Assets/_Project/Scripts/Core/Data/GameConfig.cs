@@ -29,38 +29,5 @@ namespace WheelOfVertigo.Core.Data
         public int Seed => _seed;
 
         public ZoneRules CreateRules() => new ZoneRules(_zones, _defaultZone, _rewardGrowthPerZone);
-
-        private void OnValidate()
-        {
-            if (_defaultZone == null)
-            {
-                Debug.LogWarning($"{name}: no default zone.", this);
-            }
-            else
-            {
-                if (_defaultZone.Wheel != null && _defaultZone.Wheel.BombCount == 0)
-                    Debug.LogWarning($"{name}: the default zone's wheel has no bomb, so the game has no risk.", this);
-                if (Array.IndexOf(_zones, _defaultZone) >= 0)
-                    Debug.LogWarning($"{name}: the default zone is also in the zone list.", this);
-            }
-
-            for (int i = 0; i < _zones.Length; i++)
-            {
-                ZoneDefinition zone = _zones[i];
-                if (zone == null)
-                {
-                    Debug.LogWarning($"{name}: zone type {i} is empty.", this);
-                    continue;
-                }
-
-                // The zones that interrupt the bomb wheel are the rewards for getting that far.
-                if (zone.Wheel != null && zone.Wheel.BombCount > 0)
-                    Debug.LogWarning($"{name}: {zone.name}'s wheel has a bomb; only the default zone is meant to.", this);
-
-                for (int j = 0; j < i; j++)
-                    if (_zones[j] != null && zone.Interval % _zones[j].Interval == 0)
-                        Debug.LogWarning($"{name}: every {zone.name} zone is also a {_zones[j].name} zone, which comes first, so {zone.name} never appears. Move it up or change its interval.", this);
-            }
-        }
     }
 }

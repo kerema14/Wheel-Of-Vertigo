@@ -63,6 +63,10 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnDisable()
         {
+            // When Awake throws on bad config data, Unity disables this component without having called OnEnable,
+            // so there is nothing to unsubscribe from.
+            if (_session == null) return;
+
             _session.StateChanged -= OnStateChanged;
             _wheelView.SpinRequested -= OnSpinRequested;
             _rewardPanelView.ExitRequested -= OnExitRequested;

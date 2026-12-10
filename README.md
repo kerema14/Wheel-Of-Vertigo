@@ -88,10 +88,11 @@ Everything is data, set in the Inspector:
 | `Data/Rewards/reward_*.asset` | A reward's name, icon and kind |
 | `Data/wheel_spin_settings.asset` | Spin duration, turns, ease, landing jitter, indicator tick and feedback punches |
 
-The configs check themselves in `OnValidate`:
-- `WheelConfig` warns about a wrong slice count or a reward slice with no reward.
-- `ZoneDefinition` warns about a missing wheel or an empty unlock entry.
-- `GameConfig` warns if the default zone's wheel has no bomb, if a special zone's wheel has one, or if a zone type can never appear because an earlier type in the list always claims its zones.
+The game's own rules check this data when it starts, and throw an exception that names the asset to fix:
+- `ZoneRules` rejects a missing default zone, an empty entry in the zone list or in an unlock list, the default zone listed again as a special zone, an interval below 2, and a zone type that can never appear because an earlier type in the list always claims its zones.
+- `WheelFactory` checks every zone type's wheel. Each needs a wheel with 8 slices, and every reward slice needs a reward and an amount of at least 1. The default zone's wheel needs exactly one bomb, and special zones' wheels need none.
+
+A misconfigured wheel therefore stops Play mode with that exception. `GameConfigBuildCheck` runs the same checks before every build and fails the build, and the `ShippedConfig_PassesEveryRule` test runs them on the shipped config.
 
 ### Adding a zone type
 

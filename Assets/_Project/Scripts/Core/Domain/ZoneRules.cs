@@ -28,12 +28,15 @@ namespace WheelOfVertigo.Core.Domain
             DefaultZone = defaultZone != null ? defaultZone : throw new ArgumentNullException(nameof(defaultZone));
             if (growthPerZone < 0f) throw new ArgumentOutOfRangeException(nameof(growthPerZone));
             _growthPerZone = growthPerZone;
+            CheckUnlocks(DefaultZone);
 
             for (int i = 0; i < _zones.Count; i++)
             {
                 ZoneDefinition zone = _zones[i];
                 if (zone == null) throw new ArgumentException($"Zone type {i} is empty.", nameof(zones));
+                if (zone == DefaultZone) throw new ArgumentException($"{zone.name} is the default zone, so it can't also be a special zone.", nameof(zones));
                 if (zone.Interval < 2) throw new ArgumentException($"{zone.name} would claim every zone.", nameof(zones));
+                CheckUnlocks(zone);
 
                 // If an earlier interval divides this one, every zone of this type is claimed first by the
                 // earlier type and this one never appears. Ruling that out also keeps NextZoneOf finite.
@@ -94,6 +97,14 @@ namespace WheelOfVertigo.Core.Domain
                 zone += step;
 
             return zone;
+        }
+
+        // GetUnlock hands these entries out as rewards, so an empty one would reach the player as a null reward.
+        private static void CheckUnlocks(ZoneDefinition zone)
+        {
+            for (int i = 0; i < zone.Unlocks.Count; i++)
+                if (zone.Unlocks[i] == null)
+                    throw new ArgumentException($"{zone.name}: unlock {i} is empty.");
         }
 
         private bool Contains(ZoneDefinition definition)

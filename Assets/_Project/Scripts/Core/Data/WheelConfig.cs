@@ -62,17 +62,5 @@ namespace WheelOfVertigo.Core.Data
                 return count;
             }
         }
-
-        // Editor-only check: warns in the Console as soon as someone sets up a wheel incorrectly.
-        // Passing `this` means clicking the warning highlights this asset in the Project window.
-        private void OnValidate()
-        {
-            if (_slices.Length != SliceCount)
-                Debug.LogWarning($"{name}: needs exactly {SliceCount} slices to match the wheel art.", this);
-
-            for (int i = 0; i < _slices.Length; i++)
-                if (_slices[i].Type == SliceType.Reward && _slices[i].Reward == null)
-                    Debug.LogWarning($"{name}: slice {i} is a reward slice with no reward assigned.", this);
-        }
     }
 }

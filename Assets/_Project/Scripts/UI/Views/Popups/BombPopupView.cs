@@ -1,4 +1,3 @@
-using System;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -6,6 +5,7 @@ using UnityEngine.UI;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -13,7 +13,7 @@ namespace WheelOfVertigo.UI.Views
     /// Shown when the wheel lands on the bomb. The player either pays to continue with the run's rewards,
     /// or restarts and loses them.
     /// </summary>
-    public sealed class BombPopupView : PopupView
+    public sealed class BombPopupView : PopupView, IBombPopupView
     {
         private const string RestartButtonName = "ui_button_popup_bomb_restart";
         private const string ContinueButtonName = "ui_button_popup_bomb_continue";
@@ -29,9 +29,6 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private TMP_Text _continuePrice;
         [SerializeField] private TMP_Text _message;
         [SerializeField] private RectTransform _icon;
-
-        public event Action RestartRequested;
-        public event Action ContinueRequested;
 
         protected override string PopupId => "bomb";
 
@@ -73,9 +70,9 @@ namespace WheelOfVertigo.UI.Views
             _icon.DOKill(true);
         }
 
-        private void HandleRestartClicked() => RestartRequested?.Invoke();
+        private void HandleRestartClicked() => Bus.Publish(new RestartRequestedEvent());
 
-        private void HandleContinueClicked() => ContinueRequested?.Invoke();
+        private void HandleContinueClicked() => Bus.Publish(new ContinueRequestedEvent());
 
         protected override void OnValidate()
         {

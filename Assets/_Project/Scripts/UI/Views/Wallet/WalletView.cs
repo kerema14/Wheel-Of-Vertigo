@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -10,7 +11,7 @@ namespace WheelOfVertigo.UI.Views
     /// The rows go straight under the panel, whose layout group stacks them below the title and grows the
     /// panel's frame to fit however many currencies the config lists.
     /// </summary>
-    public sealed class WalletView : MonoBehaviour
+    public sealed class WalletView : MonoBehaviour, IWalletView
     {
         [SerializeField] private RewardEntryView _entryPrefab;
 

@@ -1,15 +1,15 @@
-using System;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
     /// <summary>Shown on reaching a super zone: presents the zone's guaranteed reward until the player claims it.</summary>
-    public sealed class UnlockPopupView : PopupView
+    public sealed class UnlockPopupView : PopupView, IUnlockPopupView
     {
         private const string ClaimButtonName = "ui_button_popup_unlock_claim";
         private const string IconName = "ui_image_popup_unlock_icon_value";
@@ -23,8 +23,6 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private Image _icon;
         [SerializeField] private TMP_Text _nameText;
         [SerializeField] private RectTransform _glow;
-
-        public event Action ClaimRequested;
 
         /// <summary>Where the claimed reward flies from.</summary>
         public RectTransform IconRect => _icon.rectTransform;
@@ -65,7 +63,7 @@ namespace WheelOfVertigo.UI.Views
             _glow.DOKill();
         }
 
-        private void HandleClaimClicked() => ClaimRequested?.Invoke();
+        private void HandleClaimClicked() => Bus.Publish(new ClaimRequestedEvent());
 
         protected override void OnValidate()
         {

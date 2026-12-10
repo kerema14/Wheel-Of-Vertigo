@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -15,7 +16,7 @@ namespace WheelOfVertigo.UI.Views
     /// the current and next zones' panels and numbers in their current-zone colours, so the next zone wipes in.
     /// Each zone's colours and panel come from its zone type's <see cref="ZoneStyle"/>.
     /// </summary>
-    public sealed class ZoneBarView : MonoBehaviour
+    public sealed class ZoneBarView : MonoBehaviour, IZoneBarView
     {
         private const string ContentName = "ui_rect_zone_bar_content";
         private const string CurrentContentName = "ui_rect_zone_bar_current_content";

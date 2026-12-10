@@ -3,8 +3,11 @@ using WheelOfVertigo.Core.Domain;
 
 namespace WheelOfVertigo.UI.Cheats
 {
-    /// <summary>Picks like the picker it wraps, unless the cheat menu has chosen where the next spin lands.</summary>
-    internal sealed class CheatSlicePicker : ISlicePicker
+    /// <summary>
+    /// Picks like the picker it wraps, unless the cheat menu has chosen where the next spin lands.
+    /// Public because GameInstaller, in the game's main assembly, builds the session with it.
+    /// </summary>
+    public sealed class CheatSlicePicker : ISlicePicker
     {
         private readonly ISlicePicker _picker;
 

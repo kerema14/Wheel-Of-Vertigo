@@ -1,14 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using WheelOfVertigo.Core.Domain;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
     /// <summary>Shown when the player leaves the run: a summary of what they walked away with.</summary>
-    public sealed class CashOutPopupView : PopupView
+    public sealed class CashOutPopupView : PopupView, ICashOutPopupView
     {
         private const string CollectButtonName = "ui_button_popup_cash_out_collect";
         private const string ListName = "ui_rect_popup_cash_out_list";
@@ -20,8 +20,6 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private RectTransform _list;
 
         private readonly List<RewardEntryView> _entries = new List<RewardEntryView>();
-
-        public event Action CollectRequested;
 
         protected override string PopupId => "cash_out";
 
@@ -57,7 +55,7 @@ namespace WheelOfVertigo.UI.Views
             _collectButton.onClick.RemoveListener(HandleCollectClicked);
         }
 
-        private void HandleCollectClicked() => CollectRequested?.Invoke();
+        private void HandleCollectClicked() => Bus.Publish(new CollectRequestedEvent());
 
         protected override void OnValidate()
         {

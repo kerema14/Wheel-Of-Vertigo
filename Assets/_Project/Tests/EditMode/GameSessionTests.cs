@@ -405,12 +405,6 @@ namespace WheelOfVertigo.Tests
                 Assert.IsFalse(slice.IsBomb);
         }
 
-        private sealed class FixedSlicePicker : ISlicePicker
-        {
-            public int Next { get; set; }
-            public int Pick(Wheel wheel) => Next;
-        }
-
         /// <summary>Normal wheels are [reward, bomb]; every other zone type's wheel is [reward, reward].</summary>
         private sealed class TestWheelFactory : IWheelFactory
         {

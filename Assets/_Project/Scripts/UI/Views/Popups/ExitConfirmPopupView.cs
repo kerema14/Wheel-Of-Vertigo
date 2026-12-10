@@ -1,13 +1,13 @@
-using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
     /// <summary>Asks the player to confirm before leaving the run, so a stray tap on Exit doesn't end it.</summary>
-    public sealed class ExitConfirmPopupView : PopupView
+    public sealed class ExitConfirmPopupView : PopupView, IExitConfirmPopupView
     {
         private const string LeaveButtonName = "ui_button_popup_exit_leave";
         private const string StayButtonName = "ui_button_popup_exit_stay";
@@ -17,9 +17,6 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private Button _leaveButton;
         [SerializeField] private Button _stayButton;
         [SerializeField] private TMP_Text _message;
-
-        public event Action LeaveRequested;
-        public event Action StayRequested;
 
         protected override string PopupId => "exit";
 
@@ -47,9 +44,9 @@ namespace WheelOfVertigo.UI.Views
             _stayButton.onClick.RemoveListener(HandleStayClicked);
         }
 
-        private void HandleLeaveClicked() => LeaveRequested?.Invoke();
+        private void HandleLeaveClicked() => Bus.Publish(new LeaveConfirmedEvent());
 
-        private void HandleStayClicked() => StayRequested?.Invoke();
+        private void HandleStayClicked() => Bus.Publish(new StayRequestedEvent());
 
         protected override void OnValidate()
         {

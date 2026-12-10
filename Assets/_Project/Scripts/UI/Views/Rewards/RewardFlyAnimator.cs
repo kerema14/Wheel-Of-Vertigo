@@ -4,6 +4,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -13,7 +14,7 @@ namespace WheelOfVertigo.UI.Views
     /// Icons are pooled, so a long run creates no garbage after the first win.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
-    public sealed class RewardFlyAnimator : MonoBehaviour
+    public sealed class RewardFlyAnimator : MonoBehaviour, IRewardFlyAnimator
     {
         [SerializeField] private Image _iconPrefab;
         [FormerlySerializedAs("_iconCount")]

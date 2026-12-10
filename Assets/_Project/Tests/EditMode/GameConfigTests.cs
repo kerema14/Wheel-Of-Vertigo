@@ -22,7 +22,7 @@ namespace WheelOfVertigo.Tests
             }
         }
 
-        // What GamePresenter builds at startup, with a storage that leaves saved balances alone.
+        // What GameInstaller builds at startup, with a storage that leaves saved balances alone.
         private static GameSession StartGame(GameConfig config)
         {
             ZoneRules rules = config.CreateRules();

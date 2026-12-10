@@ -1,0 +1,16 @@
+{
+    "name": "WheelOfVertigo.UI.Presenters",
+    "rootNamespace": "WheelOfVertigo.UI.Presenters",
+    "references": [
+        "WheelOfVertigo.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

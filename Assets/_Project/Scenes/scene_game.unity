@@ -1142,7 +1142,7 @@ GameObject:
   - component: {fileID: 1252190720}
   - component: {fileID: 1252190719}
   m_Layer: 0
-  m_Name: GamePresenter
+  m_Name: GameInstaller
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1159,7 +1159,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b136c680fde826448464d194898800f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WheelOfVertigo.UI.Presenters.GamePresenter
+  m_EditorClassIdentifier: Assembly-CSharp::WheelOfVertigo.UI.Installers.GameInstaller
   _config: {fileID: 11400000, guid: 5f142daae3211554a8b0a7fe63a5105e, type: 2}
   _targetFrameRate: 120
   _wheelView: {fileID: 889840405}

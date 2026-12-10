@@ -2,7 +2,9 @@ using System;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
+using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -14,7 +16,7 @@ namespace WheelOfVertigo.UI.Views
     /// The popup canvases sort above the HUD (sorting order 1). The root canvas has no raycaster, so Unity doesn't
     /// compare depth across the per-panel raycasters; the sorting order is what puts the dim's hit first.
     /// </summary>
-    public abstract class PopupView : MonoBehaviour
+    public abstract class PopupView : MonoBehaviour, IPopupView
     {
         [SerializeField, Range(0f, 1f)] private float _dimAlpha = 0.85f;
         [SerializeField, Min(0.05f)] private float _showDuration = 0.35f;
@@ -31,6 +33,11 @@ namespace WheelOfVertigo.UI.Views
 
         /// <summary>The middle part of the child names, e.g. "bomb" for ui_image_popup_bomb_dim.</summary>
         protected abstract string PopupId { get; }
+
+        /// <summary>Where the popup's buttons publish the player's choice.</summary>
+        protected EventBus Bus { get; private set; }
+
+        public void Initialize(EventBus bus) => Bus = bus;
 
         public void Show()
         {

@@ -1,14 +1,15 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using WheelOfVertigo.Core.Data;
+using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
     /// <summary>The left panel: the rewards collected this run and the exit button.</summary>
-    public sealed class RewardPanelView : MonoBehaviour
+    public sealed class RewardPanelView : MonoBehaviour, IRewardPanelView
     {
         private const string ExitButtonName = "ui_button_rewards_exit";
         private const string ScrollName = "ui_scroll_rewards";
@@ -24,7 +25,10 @@ namespace WheelOfVertigo.UI.Views
         private readonly Dictionary<RewardDefinition, RewardEntryView> _entries = new Dictionary<RewardDefinition, RewardEntryView>();
         private readonly Stack<RewardEntryView> _pool = new Stack<RewardEntryView>();
 
-        public event Action ExitRequested;
+        private EventBus _bus;
+
+        /// <param name="bus">Where the exit button's taps are published.</param>
+        public void Initialize(EventBus bus) => _bus = bus;
 
         public void SetExitInteractable(bool interactable) => _exitButton.interactable = interactable;
 
@@ -32,7 +36,7 @@ namespace WheelOfVertigo.UI.Views
         /// Returns the entry for a reward, adding an empty one if it's new so flying icons have somewhere to land.
         /// The new entry is laid out and scrolled into view straight away.
         /// </summary>
-        public RewardEntryView GetOrCreateEntry(RewardDefinition reward)
+        public IRewardEntryView GetOrCreateEntry(RewardDefinition reward)
         {
             if (_entries.TryGetValue(reward, out RewardEntryView entry))
             {
@@ -88,7 +92,7 @@ namespace WheelOfVertigo.UI.Views
 
         private void OnDisable() => _exitButton.onClick.RemoveListener(HandleExitClicked);
 
-        private void HandleExitClicked() => ExitRequested?.Invoke();
+        private void HandleExitClicked() => _bus.Publish(new ExitRequestedEvent());
 
         private void OnValidate()
         {

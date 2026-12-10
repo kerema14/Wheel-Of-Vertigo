@@ -10,10 +10,10 @@ namespace WheelOfVertigo.UI.Cheats
     /// <summary>
     /// A cheat menu for testing: skip to a zone, choose where the next spin lands, fill the reward list,
     /// fill or empty the wallet and change the game speed. It is drawn with IMGUI so it stays out of the game's
-    /// canvas, prefabs and atlases. GamePresenter adds it at runtime, and it only exists in the Editor and
-    /// development builds.
+    /// canvas, prefabs and atlases. GameInstaller adds it at runtime, and it only exists in the Editor and
+    /// development builds. It sits in the presenter's assembly because it calls the presenter's internal cheats.
     /// </summary>
-    internal sealed class CheatMenu : MonoBehaviour
+    public sealed class CheatMenu : MonoBehaviour
     {
         private const float ReferenceHeight = 1080f;   // the menu is laid out at 1080p and scaled to the screen
         private const float Margin = 24f;
@@ -22,6 +22,7 @@ namespace WheelOfVertigo.UI.Cheats
         private static readonly float[] Speeds = { 0.25f, 1f, 3f };
 
         private GamePresenter _presenter;
+        private CheatSlicePicker _picker;
         private bool _open;
         private string _zoneField = "30";
         private GUIStyle _button;
@@ -33,7 +34,12 @@ namespace WheelOfVertigo.UI.Cheats
         private GUIStyle _panel;
         private Texture2D _panelBackground;
 
-        public void Initialize(GamePresenter presenter) => _presenter = presenter;
+        /// <param name="picker">The picker the presenter's session was built with.</param>
+        public void Initialize(GamePresenter presenter, CheatSlicePicker picker)
+        {
+            _presenter = presenter;
+            _picker = picker;
+        }
 
         private void OnDestroy()
         {
@@ -89,9 +95,9 @@ namespace WheelOfVertigo.UI.Cheats
             GUILayout.BeginHorizontal();
             _zoneField = GUILayout.TextField(_zoneField, 4, _field, GUILayout.Width(120f));
             if (GUILayout.Button("Go", _button) && int.TryParse(_zoneField, out int target))
-                _presenter.CheatSkipTo(target);
+                _presenter.CheatSkipTo(target, _picker);
             if (GUILayout.Button("+1", _button))
-                _presenter.CheatSkipTo(session.CurrentZone.Index + 1);
+                _presenter.CheatSkipTo(session.CurrentZone.Index + 1, _picker);
             GUILayout.EndHorizontal();
 
             // One button per special zone type, so a new type (a Mega Zone, say) shows up here by itself.
@@ -100,7 +106,7 @@ namespace WheelOfVertigo.UI.Cheats
             {
                 int next = session.Rules.NextZoneOf(session.CurrentZone.Index + 1, special);
                 if (GUILayout.Button($"{ShortName(special)} {next}", _button))
-                    _presenter.CheatSkipTo(next);
+                    _presenter.CheatSkipTo(next, _picker);
             }
             GUILayout.EndHorizontal();
         }
@@ -125,11 +131,11 @@ namespace WheelOfVertigo.UI.Cheats
             string text = slice.IsBomb
                 ? "BOMB"
                 : $"{slice.Reward.DisplayName} {AmountFormatter.FormatMultiplier(slice.Amount)}";
-            bool selected = _presenter.CheatForcedSlice == index;
+            bool selected = _picker.Forced == index;
 
             // Tapping the chosen slice again goes back to a random landing.
             if (GUILayout.Button(text, selected ? _selectedSliceButton : _sliceButton, GUILayout.Width(PanelWidth / 2f - 14f)))
-                _presenter.CheatForcedSlice = selected ? (int?)null : index;
+                _picker.Forced = selected ? (int?)null : index;
         }
 
         private void DrawWallet()

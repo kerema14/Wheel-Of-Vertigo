@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using WheelOfVertigo.Core.Data;
+using WheelOfVertigo.Core.Domain;
+using WheelOfVertigo.UI.Presenters;
+
+namespace WheelOfVertigo.Tests
+{
+    // Stand-ins for the scene's views, for GamePresenterTests. They record what the presenter asked of them.
+    // Animations wait until the test calls Finish, so a test can act while one is still playing; popups hide at once.
+
+    /// <summary>An animation's completion callback, held until the test finishes the animation.</summary>
+    internal sealed class PendingAnimation
+    {
+        private Action _onComplete;
+
+        public bool IsPlaying => _onComplete != null;
+
+        public void Start(Action onComplete) => _onComplete = onComplete ?? (() => { });
+
+        public void Finish()
+        {
+            if (!IsPlaying) throw new InvalidOperationException("The animation isn't playing.");
+
+            Action onComplete = _onComplete;
+            _onComplete = null;
+            onComplete();
+        }
+    }
+
+    internal sealed class FakeWheelView : IWheelView
+    {
+        public PendingAnimation Spin { get; } = new PendingAnimation();
+        public PendingAnimation Bomb { get; } = new PendingAnimation();
+        public PendingAnimation TierChange { get; } = new PendingAnimation();
+        public Wheel BoundWheel { get; private set; }
+        public bool SpinInteractable { get; private set; }
+        public int SpinCount { get; private set; }
+        public int SpunTo { get; private set; }
+
+        public void Bind(Wheel wheel) => BoundWheel = wheel;
+
+        public void SetSpinInteractable(bool interactable) => SpinInteractable = interactable;
+
+        public RectTransform GetSliceIcon(int sliceIndex) => null;
+
+        public void PlaySpin(int sliceIndex, Action onComplete)
+        {
+            SpinCount++;
+            SpunTo = sliceIndex;
+            Spin.Start(onComplete);
+        }
+
+        public void PlayWin(int sliceIndex)
+        {
+        }
+
+        public void PlayBomb(int sliceIndex, Action onComplete) => Bomb.Start(onComplete);
+
+        // The real wheel swaps while it is hidden, halfway through; finishing the fake swaps and then shows.
+        public void PlayTierChange(Action onHidden, Action onComplete) => TierChange.Start(() =>
+        {
+            onHidden();
+            onComplete();
+        });
+
+        public void PlayRefresh()
+        {
+        }
+    }
+
+    internal sealed class FakeZoneBarView : IZoneBarView
+    {
+        public int Zone { get; private set; }
+        public bool Animated { get; private set; }
+
+        public void ShowZone(int zone, bool animate)
+        {
+            Zone = zone;
+            Animated = animate;
+        }
+    }
+
+    internal sealed class FakeZoneInfoView : IZoneInfoView
+    {
+        public int Zone { get; private set; }
+
+        public void Show(int currentZone) => Zone = currentZone;
+    }
+
+    internal sealed class FakeRewardPanelView : IRewardPanelView
+    {
+        private readonly Dictionary<RewardDefinition, FakeRewardEntryView> _entries = new Dictionary<RewardDefinition, FakeRewardEntryView>();
+
+        public bool ExitInteractable { get; private set; }
+        public int ClearCount { get; private set; }
+        public int EntryCount => _entries.Count;
+
+        public void SetExitInteractable(bool interactable) => ExitInteractable = interactable;
+
+        public IRewardEntryView GetOrCreateEntry(RewardDefinition reward)
+        {
+            if (!_entries.TryGetValue(reward, out FakeRewardEntryView entry))
+            {
+                entry = new FakeRewardEntryView();
+                _entries.Add(reward, entry);
+            }
+            return entry;
+        }
+
+        public void Clear()
+        {
+            ClearCount++;
+            _entries.Clear();
+        }
+
+        /// <summary>The amount the reward's row shows, or null when it has no row.</summary>
+        public int? GetShownAmount(RewardDefinition reward) =>
+            _entries.TryGetValue(reward, out FakeRewardEntryView entry) ? entry.Amount : (int?)null;
+    }
+
+    internal sealed class FakeRewardEntryView : IRewardEntryView
+    {
+        public int Amount { get; private set; }
+
+        public RectTransform IconRect => null;
+
+        public void Bind(Sprite icon, int amount) => Amount = amount;
+
+        public void AnimateAmount(int amount) => Amount = amount;
+
+        public void Punch()
+        {
+        }
+    }
+
+    internal sealed class FakeRewardFlyAnimator : IRewardFlyAnimator
+    {
+        public PendingAnimation Fly { get; } = new PendingAnimation();
+
+        public void Play(Sprite icon, int amount, RectTransform from, RectTransform to, Action onIconArrived, Action onComplete) =>
+            Fly.Start(() =>
+            {
+                onIconArrived();
+                onComplete();
+            });
+    }
+
+    internal sealed class FakeWalletView : IWalletView
+    {
+        public int AnimateCount { get; private set; }
+
+        public void AnimateBalances(Wallet wallet) => AnimateCount++;
+    }
+
+    internal abstract class FakePopupView : IPopupView
+    {
+        public bool IsShown { get; protected set; }
+
+        public void Hide(Action onHidden = null)
+        {
+            IsShown = false;
+            onHidden?.Invoke();
+        }
+    }
+
+    internal sealed class FakeBombPopupView : FakePopupView, IBombPopupView
+    {
+        public int Price { get; private set; }
+        public int Balance { get; private set; }
+        public int ContinuesLeft { get; private set; }
+        public bool CanContinue { get; private set; }
+
+        public void Show(RewardDefinition currency, int price, int balance, int continuesLeft, bool canContinue)
+        {
+            Price = price;
+            Balance = balance;
+            ContinuesLeft = continuesLeft;
+            CanContinue = canContinue;
+            IsShown = true;
+        }
+    }
+
+    internal sealed class FakeExitConfirmPopupView : FakePopupView, IExitConfirmPopupView
+    {
+        public int RewardCount { get; private set; }
+
+        public void Show(int rewardCount)
+        {
+            RewardCount = rewardCount;
+            IsShown = true;
+        }
+    }
+
+    internal sealed class FakeUnlockPopupView : FakePopupView, IUnlockPopupView
+    {
+        public RewardDefinition Reward { get; private set; }
+
+        public RectTransform IconRect => null;
+
+        public void Show(RewardDefinition reward)
+        {
+            Reward = reward;
+            IsShown = true;
+        }
+    }
+
+    internal sealed class FakeCashOutPopupView : FakePopupView, ICashOutPopupView
+    {
+        public IReadOnlyList<RewardStack> Rewards { get; private set; }
+
+        public void Show(IReadOnlyList<RewardStack> rewards)
+        {
+            Rewards = rewards;
+            IsShown = true;
+        }
+    }
+}

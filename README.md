@@ -57,29 +57,42 @@ The same moment at 20:9, 16:9 and 4:3. The panels stay pinned to their edges and
 The code follows Model-View-Presenter with a plain C# domain:
 
 ```
-GameConfig (SO) ──► GamePresenter ──► Views (MonoBehaviours, no game logic)
-                        │  ▲               WheelView, ZoneBarView, ZoneInfoView,
-                        ▼  │ events        RewardPanelView, RewardFlyAnimator, popups
-                    GameSession (plain C#, unit-tested)
-                        ├─ ZoneRules        each zone's type, its unlock, the next zone of a type, reward growth
-                        ├─ IWheelFactory    builds a zone's wheel from its zone type's wheel config
-                        ├─ ISlicePicker     picks the landing slice (seeded random)
-                        ├─ RewardInventory  rewards collected this run
-                        ├─ Wallet           saved currency balances (IWalletStorage: PlayerPrefs in the game)
-                        └─ ContinueRules    the continue currency, price list and limit per run
+GameInstaller (MonoBehaviour, composition root)
+    builds the EventBus, the GameSession and the GamePresenter from GameConfig (SO), and hands over the views
+
+Views (MonoBehaviours, no game logic)
+    WheelView, ZoneBarView, ZoneInfoView, RewardPanelView, WalletView, RewardFlyAnimator, popups
+        │                                     ▲
+        │ input events, on the EventBus       │ calls, through view interfaces (IWheelView, ...)
+        ▼                                     │
+GamePresenter (plain C#, tested with fake views)
+        │
+        ▼
+GameSession (plain C#, unit-tested)
+    ├─ ZoneRules        each zone's type, its unlock, the next zone of a type, reward growth
+    ├─ IWheelFactory    builds a zone's wheel from its zone type's wheel config
+    ├─ ISlicePicker     picks the landing slice (seeded random)
+    ├─ RewardInventory  rewards collected this run
+    ├─ Wallet           saved currency balances (IWalletStorage: PlayerPrefs in the game)
+    └─ ContinueRules    the continue currency, price list and limit per run
 ```
 
 - **`GameSession`** is a small state machine: `Ready → Spinning → Collecting → Ready`, or `→ Busted` / `→ CashedOut`. A paid continue takes `Busted` back to `Ready`. Arriving at a zone with a guaranteed reward goes through `Unlocking` until it is claimed. It decides every outcome before any animation plays.
   - It depends only on interfaces, so tests drive it with a fixed picker and fake wheels.
   - It has no Unity or DOTween dependencies.
-- **`GamePresenter`** is the composition root. It turns view events into session calls and sequences the animations: spin, then reward fly-in, then zone bar slide, then wheel tier change. While a step is still animating it blocks input.
+- **`GamePresenter`** runs the flow. It turns input events into session calls and sequences the animations: spin, then reward fly-in, then zone bar slide, then wheel tier change. While a step is still animating it blocks input.
+  - It is a plain C# class. It knows the views only through interfaces such as `IWheelView` and `IBombPopupView`, and its assembly can't see the view classes at all.
+  - The tests drive it with a real session and fake views (`GamePresenterTests`).
+- **`EventBus`** delivers events by type (`Subscribe<TEvent>` / `Publish<TEvent>`). The views publish what the player asked for, such as `SpinRequestedEvent` or `ContinueRequestedEvent`, without a reference to the presenter. Each subscription is disposable, and the presenter keeps its subscriptions in one list and disposes them together.
+- **`GameInstaller`** is the composition root and the only place that knows every concrete class. It holds the views, builds the bus, the session and the presenter from `GameConfig`, gives each view what it needs, and hands the views to the presenter as interfaces.
 - **Views** are passive. Each one finds its own references from child names in `OnValidate` (`TransformExtensions.AssignIfFound`). Buttons are wired in code with `AddListener`; the Inspector has no OnClick events.
 
 ### Assemblies
 
-- **`WheelOfVertigo.Core`** holds the data ScriptableObjects, the domain and the utilities. It doesn't reference DOTween or the UI.
+- **`WheelOfVertigo.Core`** holds the data ScriptableObjects, the domain and the utilities, including the `EventBus`. It doesn't reference DOTween or the UI.
+- **`WheelOfVertigo.UI.Presenters`** holds `GamePresenter`, the view interfaces, the input events and the cheat menu. It references only Core, so the presenter can't depend on a concrete view.
 - **`WheelOfVertigo.Tests.EditMode`** is the EditMode test assembly (68 tests). Run it from the Test Runner.
-- The UI scripts compile into `Assembly-CSharp`, because DOTween's modules compile into `firstpass`.
+- The views and `GameInstaller` compile into `Assembly-CSharp`, because DOTween's modules compile into `firstpass`. They implement the presenter assembly's interfaces.
 
 ## Editing content
 
@@ -119,7 +132,7 @@ In the Editor and in development builds, a **CHEATS** button sits in the bottom-
 - add 1,000 of every wallet currency, or empty the wallet to try the bomb popup without enough gold
 - run the game at 0.25x, 1x or 3x speed
 
-Cheats go through the normal `GameSession` and `Wallet` API, so the rules still hold. The menu (`UI/Cheats/`) and the presenter's cheat hooks (`GamePresenter.Cheats.cs`) are compiled only when `UNITY_EDITOR` or `DEVELOPMENT_BUILD` is defined, so a release build contains none of it. The menu is drawn with IMGUI to keep it out of the game's canvas, prefabs and atlases.
+Cheats go through the normal `GameSession` and `Wallet` API, so the rules still hold. The menu (`UI/Presenters/Cheats/`) and the cheat hooks (`GamePresenter.Cheats.cs`, `GameInstaller.Cheats.cs`) are compiled only when `UNITY_EDITOR` or `DEVELOPMENT_BUILD` is defined, so a release build contains none of it. The menu is drawn with IMGUI to keep it out of the game's canvas, prefabs and atlases.
 
 ## UI rules
 
@@ -169,7 +182,7 @@ These follow Unity's *Optimize your game performance for mobile, XR, and the web
   - References are cached in `OnValidate`, data lives in ScriptableObjects, and everything animates with DOTween rather than Animators.
 - **Pooling.** Fly-in icons and reward entries are pooled.
 - **Project settings.**
-  - `GamePresenter` sets `Application.targetFrameRate` (120 in the scene; mobile otherwise defaults to 30). Phones with a 60 Hz screen are capped at their refresh rate.
+  - `GameInstaller` sets `Application.targetFrameRate` (120 in the scene; mobile otherwise defaults to 30). Phones with a 60 Hz screen are capped at their refresh rate.
   - 3D and 2D physics are set to Script, so neither simulates.
   - There is one quality level, Mobile.
   - HDR is off in the URP asset, since all the UI is overlay.

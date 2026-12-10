@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -10,7 +11,7 @@ namespace WheelOfVertigo.UI.Views
     /// Each card names its zone type, so a new type's card only has to be placed under this panel.
     /// The cards are anchored in place rather than stacked by a layout group, because they never move.
     /// </summary>
-    public sealed class ZoneInfoView : MonoBehaviour
+    public sealed class ZoneInfoView : MonoBehaviour, IZoneInfoView
     {
         [Header("References (set from the hierarchy in OnValidate)")]
         [SerializeField] private ZoneInfoCardView[] _cards = Array.Empty<ZoneInfoCardView>();

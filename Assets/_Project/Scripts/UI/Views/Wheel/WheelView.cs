@@ -7,6 +7,7 @@ using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
 using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -14,7 +15,7 @@ namespace WheelOfVertigo.UI.Views
     /// Shows a wheel and plays its animations. It never decides an outcome:
     /// the presenter tells it which slice to land on.
     /// </summary>
-    public sealed class WheelView : MonoBehaviour
+    public sealed class WheelView : MonoBehaviour, IWheelView
     {
         private const string SpinButtonName = "ui_button_wheel_spin";
         private const string ContentName = "ui_rect_wheel_content";
@@ -37,21 +38,29 @@ namespace WheelOfVertigo.UI.Views
         [SerializeField] private TMP_Text _subtitleText;
         [SerializeField] private WheelSliceView[] _slices = Array.Empty<WheelSliceView>();
 
+        private EventBus _bus;
+        private Sprite _bombIcon;
         private float _angle;   // unwrapped, so a spin always knows how far it has turned
         private int _lastTickSlice;
         private Tween _spinTween;
         private Tween _indicatorTween;
         private Sequence _contentSequence;
 
-        public event Action SpinRequested;
-
         private float SliceAngle => 360f / _slices.Length;
+
+        /// <param name="bus">Where the spin button's taps are published.</param>
+        /// <param name="bombIcon">Shown on the bomb slice, which has no reward of its own.</param>
+        public void Initialize(EventBus bus, Sprite bombIcon)
+        {
+            _bus = bus;
+            _bombIcon = bombIcon;
+        }
 
         public void SetSpinInteractable(bool interactable) => _spinButton.interactable = interactable;
 
         public RectTransform GetSliceIcon(int sliceIndex) => _slices[sliceIndex].IconRect;
 
-        public void Bind(Wheel wheel, Sprite bombIcon)
+        public void Bind(Wheel wheel)
         {
             WheelConfig config = wheel.Config;
             _baseImage.sprite = config.BaseSprite;
@@ -68,7 +77,7 @@ namespace WheelOfVertigo.UI.Views
             {
                 WheelSlice slice = wheel.GetSlice(i);
                 if (slice.IsBomb)
-                    _slices[i].Show(bombIcon, string.Empty);
+                    _slices[i].Show(_bombIcon, string.Empty);
                 else
                     _slices[i].Show(slice.Reward.Icon, AmountFormatter.FormatMultiplier(slice.Amount));
             }
@@ -179,7 +188,7 @@ namespace WheelOfVertigo.UI.Views
             _contentSequence?.Kill();
         }
 
-        private void HandleSpinClicked() => SpinRequested?.Invoke();
+        private void HandleSpinClicked() => _bus.Publish(new SpinRequestedEvent());
 
         private void OnValidate()
         {

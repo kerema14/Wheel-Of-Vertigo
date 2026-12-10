@@ -4,11 +4,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
     /// <summary>An icon with an amount. Used by the rewards panel and the cash-out popup.</summary>
-    public sealed class RewardEntryView : MonoBehaviour
+    public sealed class RewardEntryView : MonoBehaviour, IRewardEntryView
     {
         private const string ContentName = "ui_rect_reward_entry_content";
         private const string IconName = "ui_image_reward_entry_icon_value";

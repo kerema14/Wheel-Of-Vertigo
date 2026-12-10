@@ -10,8 +10,8 @@ namespace WheelOfVertigo.Core.Domain
         Spinning,     // a slice has been picked and the wheel is turning
         Collecting,   // a reward was won; the zone advances once the reward animation is done
         Unlocking,    // reached a zone with a guaranteed reward, which is waiting to be claimed
-        Busted,       // hit the bomb; everything collected is lost
-        CashedOut     // left the run with the rewards
+        Busted,       // hit the bomb; the rewards are lost on restart unless the player pays to continue
+        CashedOut     // left the run; its currencies are in the wallet
     }
 
     public readonly struct SpinResult
@@ -40,19 +40,33 @@ namespace WheelOfVertigo.Core.Domain
         public event Action<SessionState> StateChanged;
 
         public ZoneRules Rules { get; }
+        public ContinueRules ContinueRules { get; }
+        public Wallet Wallet { get; }
         public RewardInventory Inventory { get; } = new RewardInventory();
         public Zone CurrentZone { get; private set; }
         public SessionState State { get; private set; }
+        public int ContinuesUsed { get; private set; }   // in the current run
 
         public bool CanSpin => State == SessionState.Ready;
         // The brief allows leaving only in safe and super zones, so walking away can't be used to dodge the bomb.
         public bool CanLeave => State == SessionState.Ready && !CurrentZone.Wheel.HasBomb;
 
-        public GameSession(ZoneRules rules, IWheelFactory wheelFactory, ISlicePicker picker)
+        public int ContinuesLeft => ContinueRules.MaxPerRun - ContinuesUsed;
+        public int ContinuePrice => ContinueRules.GetPrice(ContinuesUsed);
+        public bool CanContinue =>
+            State == SessionState.Busted && ContinuesLeft > 0 && Wallet.CanAfford(ContinueRules.Currency, ContinuePrice);
+
+        public GameSession(ZoneRules rules, IWheelFactory wheelFactory, ISlicePicker picker, Wallet wallet, ContinueRules continueRules)
         {
             Rules = rules ?? throw new ArgumentNullException(nameof(rules));
             _wheelFactory = wheelFactory ?? throw new ArgumentNullException(nameof(wheelFactory));
             _picker = picker ?? throw new ArgumentNullException(nameof(picker));
+            Wallet = wallet ?? throw new ArgumentNullException(nameof(wallet));
+            ContinueRules = continueRules ?? throw new ArgumentNullException(nameof(continueRules));
+            if (!wallet.Holds(continueRules.Currency))
+                throw new ArgumentException(
+                    $"Continues cost {continueRules.Currency.name}, which the wallet doesn't keep.", nameof(continueRules));
+
             CurrentZone = CreateZone(ZoneRules.FirstZone);
             State = SessionState.Ready;
         }
@@ -68,14 +82,16 @@ namespace WheelOfVertigo.Core.Domain
             return _pendingResult;
         }
 
-        /// <summary>Called when the wheel stops: grants the reward or busts the run.</summary>
+        /// <summary>
+        /// Called when the wheel stops: grants the reward or busts the run. A busted run keeps its rewards
+        /// until the player continues or restarts.
+        /// </summary>
         public SpinResult ResolveSpin()
         {
             EnsureState(SessionState.Spinning, nameof(ResolveSpin));
 
             if (_pendingResult.IsBomb)
             {
-                Inventory.Clear();
                 SetState(SessionState.Busted);
             }
             else
@@ -100,7 +116,7 @@ namespace WheelOfVertigo.Core.Domain
             return CurrentZone;
         }
 
-        /// <summary>Adds the current zone's guaranteed reward to the run. Like any reward, a later bomb takes it.</summary>
+        /// <summary>Adds the current zone's guaranteed reward to the run. Like any reward, a later bomb puts it at stake.</summary>
         public RewardDefinition ClaimUnlock()
         {
             EnsureState(SessionState.Unlocking, nameof(ClaimUnlock));
@@ -110,7 +126,26 @@ namespace WheelOfVertigo.Core.Domain
             return CurrentZone.Unlock;
         }
 
-        /// <summary>Leaves the run and keeps the rewards. Only allowed when <see cref="CanLeave"/> is true.</summary>
+        /// <summary>
+        /// Pays for a continue after the bomb: the run keeps its rewards and plays the same zone again.
+        /// Only allowed when <see cref="CanContinue"/> is true.
+        /// </summary>
+        public void Continue()
+        {
+            if (!CanContinue)
+                throw new InvalidOperationException(
+                    $"Can't continue while {State}, with {ContinuesUsed} of {ContinueRules.MaxPerRun} continues used " +
+                    $"and {Wallet.GetBalance(ContinueRules.Currency)} {ContinueRules.Currency.name} for a price of {ContinuePrice}.");
+
+            Wallet.Spend(ContinueRules.Currency, ContinuePrice);
+            ContinuesUsed++;
+            SetState(SessionState.Ready);
+        }
+
+        /// <summary>
+        /// Leaves the run and adds its currencies to the wallet. Only allowed when <see cref="CanLeave"/> is true.
+        /// Returns every reward of the run, for the summary.
+        /// </summary>
         public IReadOnlyList<RewardStack> CashOut()
         {
             if (!CanLeave)
@@ -118,13 +153,19 @@ namespace WheelOfVertigo.Core.Domain
                     $"Can't leave at zone {CurrentZone.Index} while {State}: leaving needs an idle wheel without a bomb.");
 
             IReadOnlyList<RewardStack> rewards = Inventory.Snapshot();
+            foreach (RewardStack stack in rewards)
+                if (Wallet.Holds(stack.Reward))
+                    Wallet.Add(stack.Reward, stack.Amount);
+
             SetState(SessionState.CashedOut);
             return rewards;
         }
 
+        /// <summary>Starts a new run from zone 1. The run's rewards are dropped; the wallet keeps its balances.</summary>
         public void Restart()
         {
             Inventory.Clear();
+            ContinuesUsed = 0;
             CurrentZone = CreateZone(ZoneRules.FirstZone);
             SetState(SessionState.Ready);
         }

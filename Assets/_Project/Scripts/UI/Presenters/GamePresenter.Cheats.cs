@@ -7,8 +7,9 @@ using WheelOfVertigo.UI.Views;
 namespace WheelOfVertigo.UI.Presenters
 {
     /// <summary>
-    /// What the cheat menu can do to a run. Every cheat goes through the session's normal API, so the rules
-    /// still hold: skipping a zone wins it, and a forced spin lands like any other spin.
+    /// What the cheat menu can do to a run. Every cheat goes through the session's and the wallet's normal API,
+    /// so the rules still hold: skipping a zone wins it, a forced spin lands like any other spin, and wallet
+    /// changes are saved like real ones.
     /// This file only exists in the Editor and development builds.
     /// </summary>
     public sealed partial class GamePresenter
@@ -70,6 +71,29 @@ namespace WheelOfVertigo.UI.Presenters
                 int total = _session.Inventory.Add(slice.Reward, slice.Amount);
                 _rewardPanelView.GetOrCreateEntry(slice.Reward).AnimateAmount(total);
             }
+        }
+
+        /// <summary>Adds <paramref name="amount"/> of every wallet currency, through the wallet like a cash-out does.</summary>
+        internal void CheatAddToWallet(int amount)
+        {
+            if (!CheatCanAct) return;
+
+            foreach (RewardDefinition currency in _session.Wallet.Currencies)
+                _session.Wallet.Add(currency, amount);
+            _walletView.AnimateBalances(_session.Wallet);
+        }
+
+        /// <summary>Spends every balance down to 0, to try the bomb popup when a continue is out of reach.</summary>
+        internal void CheatEmptyWallet()
+        {
+            if (!CheatCanAct) return;
+
+            foreach (RewardDefinition currency in _session.Wallet.Currencies)
+            {
+                int balance = _session.Wallet.GetBalance(currency);
+                if (balance > 0) _session.Wallet.Spend(currency, balance);
+            }
+            _walletView.AnimateBalances(_session.Wallet);
         }
 
         private void ShowInventory()

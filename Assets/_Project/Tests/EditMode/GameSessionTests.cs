@@ -11,14 +11,21 @@ namespace WheelOfVertigo.Tests
         private const int RewardSlice = 0;
         private const int BombSlice = 1;
         private const int BaseAmount = 100;
+        private const int StartingCash = 50;
+        private const int StartingGold = 1000;
+        private const int MaxContinues = 3;
+        private static readonly int[] ContinuePrices = { 100, 200 };
 
         private TestZones _zones;
         private ZoneDefinition _normal;
         private ZoneDefinition _safe;
         private ZoneDefinition _super;
         private RewardDefinition _cash;
+        private RewardDefinition _gold;
         private RewardDefinition _unlock;
         private FixedSlicePicker _picker;
+        private ZoneRules _rules;
+        private Wallet _wallet;
         private GameSession _session;
 
         [SetUp]
@@ -26,13 +33,17 @@ namespace WheelOfVertigo.Tests
         {
             _zones = new TestZones();
             _cash = _zones.CreateReward("cash");
+            _gold = _zones.CreateReward("gold");
             _unlock = _zones.CreateReward("unlock");
             _normal = _zones.Create("normal", 2);
             _safe = _zones.Create("safe", 5);
             _super = _zones.Create("super", 30, _unlock);
             _picker = new FixedSlicePicker();
-            var rules = new ZoneRules(new[] { _super, _safe }, _normal, 0.1f);
-            _session = new GameSession(rules, new TestWheelFactory(_cash, _normal, rules), _picker);
+            _rules = new ZoneRules(new[] { _super, _safe }, _normal, 0.1f);
+            _wallet = new Wallet(
+                new MemoryWalletStorage(),
+                new[] { new StartingBalance(_cash, StartingCash), new StartingBalance(_gold, StartingGold) });
+            _session = CreateSession(new ContinueRules(_gold, ContinuePrices, MaxContinues));
         }
 
         [TearDown]
@@ -64,16 +75,104 @@ namespace WheelOfVertigo.Tests
         }
 
         [Test]
-        public void Bomb_ClearsRewardsAndBustsRun()
+        public void Bomb_BustsTheRunAndPutsItsRewardsAtStake()
         {
             PlayWinningZones(3);
+            int collected = _session.Inventory.GetAmount(_cash);
 
             SpinAndResolve(BombSlice);
 
             Assert.AreEqual(SessionState.Busted, _session.State);
-            Assert.AreEqual(0, _session.Inventory.Count);
+            Assert.AreEqual(collected, _session.Inventory.GetAmount(_cash), "the rewards wait for a continue or a restart");
             Assert.IsFalse(_session.CanSpin);
             Assert.IsFalse(_session.CanLeave);
+        }
+
+        [Test]
+        public void Continue_PaysAndPlaysTheSameZoneAgainWithTheRewards()
+        {
+            PlayWinningZones(3);
+            int collected = _session.Inventory.GetAmount(_cash);
+            SpinAndResolve(BombSlice);
+            Assert.IsTrue(_session.CanContinue);
+
+            _session.Continue();
+
+            Assert.AreEqual(SessionState.Ready, _session.State);
+            Assert.AreEqual(4, _session.CurrentZone.Index);
+            Assert.AreEqual(collected, _session.Inventory.GetAmount(_cash));
+            Assert.AreEqual(StartingGold - ContinuePrices[0], _wallet.GetBalance(_gold));
+            Assert.AreEqual(1, _session.ContinuesUsed);
+        }
+
+        [Test]
+        public void Continue_PriceFollowsTheListAndRepeatsItsLastPrice()
+        {
+            var paid = new List<int>();
+            for (int i = 0; i < MaxContinues; i++)
+            {
+                SpinAndResolve(BombSlice);
+                paid.Add(_session.ContinuePrice);
+                _session.Continue();
+            }
+
+            CollectionAssert.AreEqual(new[] { 100, 200, 200 }, paid);
+            Assert.AreEqual(StartingGold - 500, _wallet.GetBalance(_gold));
+        }
+
+        [Test]
+        public void Continue_IsRefusedOnceTheRunHasUsedItsLimit()
+        {
+            for (int i = 0; i < MaxContinues; i++)
+            {
+                SpinAndResolve(BombSlice);
+                _session.Continue();
+            }
+            SpinAndResolve(BombSlice);
+            int gold = _wallet.GetBalance(_gold);
+
+            Assert.AreEqual(0, _session.ContinuesLeft);
+            Assert.IsFalse(_session.CanContinue);
+            Assert.Throws<InvalidOperationException>(() => _session.Continue());
+            Assert.AreEqual(SessionState.Busted, _session.State);
+            Assert.AreEqual(gold, _wallet.GetBalance(_gold), "a refused continue costs nothing");
+        }
+
+        [Test]
+        public void Continue_IsRefusedWithoutEnoughCurrency()
+        {
+            _wallet.Spend(_gold, StartingGold - (ContinuePrices[0] - 1));
+            SpinAndResolve(BombSlice);
+
+            Assert.IsFalse(_session.CanContinue);
+            Assert.Throws<InvalidOperationException>(() => _session.Continue());
+            Assert.AreEqual(SessionState.Busted, _session.State);
+            Assert.AreEqual(ContinuePrices[0] - 1, _wallet.GetBalance(_gold));
+        }
+
+        [Test]
+        public void Continue_ThrowsWhenTheRunIsNotBusted()
+        {
+            Assert.IsFalse(_session.CanContinue);
+            Assert.Throws<InvalidOperationException>(() => _session.Continue());
+            Assert.AreEqual(StartingGold, _wallet.GetBalance(_gold));
+        }
+
+        [Test]
+        public void Continue_IsOffWithALimitOfZero()
+        {
+            _session = CreateSession(new ContinueRules(_gold, ContinuePrices, 0));
+            SpinAndResolve(BombSlice);
+
+            Assert.IsFalse(_session.CanContinue);
+        }
+
+        [Test]
+        public void Constructor_RejectsAContinueCurrencyTheWalletDoesNotKeep()
+        {
+            var error = Assert.Throws<ArgumentException>(
+                () => CreateSession(new ContinueRules(_unlock, ContinuePrices, MaxContinues)));
+            StringAssert.Contains(_unlock.name, error.Message);
         }
 
         [Test]
@@ -127,6 +226,22 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(SessionState.CashedOut, _session.State);
             Assert.AreEqual(1, rewards.Count);
             Assert.Greater(rewards[0].Amount, 0);
+        }
+
+        [Test]
+        public void CashOut_AddsTheRunsCurrenciesToTheWallet()
+        {
+            PlayWinningZones(29);
+            Assert.AreSame(_super, _session.CurrentZone.Definition);
+            int collectedCash = _session.Inventory.GetAmount(_cash);
+            Assert.AreEqual(1, _session.Inventory.GetAmount(_unlock));
+
+            IReadOnlyList<RewardStack> rewards = _session.CashOut();
+
+            Assert.AreEqual(StartingCash + collectedCash, _wallet.GetBalance(_cash));
+            Assert.AreEqual(StartingGold, _wallet.GetBalance(_gold));
+            Assert.IsFalse(_wallet.Holds(_unlock), "the unlock isn't a wallet currency");
+            Assert.AreEqual(2, rewards.Count, "the summary still lists every reward");
         }
 
         [Test]
@@ -200,14 +315,16 @@ namespace WheelOfVertigo.Tests
         }
 
         [Test]
-        public void ClaimedUnlock_IsLostToTheBomb()
+        public void ClaimedUnlock_IsLostWhenABustedRunRestarts()
         {
             PlayWinningZones(30);
             Assert.AreEqual(31, _session.CurrentZone.Index);
             Assert.AreEqual(1, _session.Inventory.GetAmount(_unlock));
 
             SpinAndResolve(BombSlice);
+            Assert.AreEqual(1, _session.Inventory.GetAmount(_unlock), "still at stake while the player decides");
 
+            _session.Restart();
             Assert.AreEqual(0, _session.Inventory.GetAmount(_unlock));
         }
 
@@ -235,6 +352,20 @@ namespace WheelOfVertigo.Tests
         }
 
         [Test]
+        public void Restart_GivesTheNextRunEveryContinueAgain()
+        {
+            SpinAndResolve(BombSlice);
+            _session.Continue();
+            SpinAndResolve(BombSlice);
+
+            _session.Restart();
+
+            Assert.AreEqual(0, _session.ContinuesUsed);
+            Assert.AreEqual(MaxContinues, _session.ContinuesLeft);
+            Assert.AreEqual(ContinuePrices[0], _session.ContinuePrice);
+        }
+
+        [Test]
         public void StateChanged_IsRaisedForEveryTransition()
         {
             var states = new List<SessionState>();
@@ -246,6 +377,9 @@ namespace WheelOfVertigo.Tests
             CollectionAssert.AreEqual(
                 new[] { SessionState.Spinning, SessionState.Collecting, SessionState.Ready }, states);
         }
+
+        private GameSession CreateSession(ContinueRules continueRules) =>
+            new GameSession(_rules, new TestWheelFactory(_cash, _normal, _rules), _picker, _wallet, continueRules);
 
         private void SpinAndResolve(int sliceIndex)
         {

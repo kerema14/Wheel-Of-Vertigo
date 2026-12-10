@@ -5,7 +5,8 @@ using WheelOfVertigo.Core.Domain;
 namespace WheelOfVertigo.Core.Data
 {
     /// <summary>
-    /// The single tuning asset for a run: the zone types, reward growth, the bomb icon and the random seed.
+    /// The single tuning asset for the game: the zone types, reward growth, the bomb icon, the random seed,
+    /// the wallet's currencies and what a continue costs.
     /// </summary>
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Game Config", fileName = "game_config")]
     public class GameConfig : ScriptableObject
@@ -25,9 +26,25 @@ namespace WheelOfVertigo.Core.Data
         [Tooltip("0 picks a new seed every run. Any other value replays the same spins, which helps testing.")]
         [SerializeField] private int _seed;
 
+        [Header("Wallet")]
+        [Tooltip("The currencies the wallet keeps, and what a new player starts with. Cashing out adds the run's amounts of these currencies; other rewards aren't kept.")]
+        [SerializeField] private StartingBalance[] _wallet = Array.Empty<StartingBalance>();
+
+        [Header("Continue")]
+        [Tooltip("What a continue after the bomb costs. It must be one of the wallet's currencies.")]
+        [SerializeField] private RewardDefinition _continueCurrency;
+        [Tooltip("The price of a run's 1st, 2nd, 3rd... continue. Once the list runs out, the last price repeats.")]
+        [SerializeField] private int[] _continuePrices = { 100, 150, 250, 400, 600, 900, 1400 };
+        [Tooltip("How many continues one run can buy. 0 turns continues off.")]
+        [SerializeField, Min(0)] private int _maxContinuesPerRun = 10;
+
         public Sprite BombIcon => _bombIcon;
         public int Seed => _seed;
 
         public ZoneRules CreateRules() => new ZoneRules(_zones, _defaultZone, _rewardGrowthPerZone);
+
+        public Wallet CreateWallet(IWalletStorage storage) => new Wallet(storage, _wallet);
+
+        public ContinueRules CreateContinueRules() => new ContinueRules(_continueCurrency, _continuePrices, _maxContinuesPerRun);
     }
 }

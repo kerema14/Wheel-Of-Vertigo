@@ -17,8 +17,8 @@ namespace WheelOfVertigo.Core.Domain
     }
 
     /// <summary>
-    /// The rewards collected during the current run. They are only kept if the player
-    /// leaves the run; a bomb clears them.
+    /// The rewards collected during the current run. Leaving the run moves its currencies into the wallet; a restart,
+    /// which the bomb forces unless the player pays to continue, clears them.
     /// </summary>
     public sealed class RewardInventory
     {

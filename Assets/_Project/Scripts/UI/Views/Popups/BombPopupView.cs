@@ -1,24 +1,57 @@
 using System;
 using DG.Tweening;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using WheelOfVertigo.Core.Data;
+using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Common;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>Shown when the wheel lands on the bomb. Everything collected is gone; the only way on is to restart.</summary>
+    /// <summary>
+    /// Shown when the wheel lands on the bomb. The player either pays to continue with the run's rewards,
+    /// or restarts and loses them.
+    /// </summary>
     public sealed class BombPopupView : PopupView
     {
         private const string RestartButtonName = "ui_button_popup_bomb_restart";
+        private const string ContinueButtonName = "ui_button_popup_bomb_continue";
+        private const string ContinueIconName = "ui_image_button_popup_bomb_continue_icon_value";
+        private const string ContinuePriceName = "ui_text_button_popup_bomb_continue_price_value";
+        private const string MessageName = "ui_text_popup_bomb_message_value";
         private const string IconName = "ui_image_popup_bomb_icon";
 
         [Header("References (set from the hierarchy in OnValidate)")]
         [SerializeField] private Button _restartButton;
+        [SerializeField] private Button _continueButton;
+        [SerializeField] private Image _continueIcon;
+        [SerializeField] private TMP_Text _continuePrice;
+        [SerializeField] private TMP_Text _message;
         [SerializeField] private RectTransform _icon;
 
         public event Action RestartRequested;
+        public event Action ContinueRequested;
 
         protected override string PopupId => "bomb";
+
+        /// <param name="continuesLeft">How many more continues the run may buy, to explain a disabled Continue button.</param>
+        public void Show(RewardDefinition currency, int price, int balance, int continuesLeft, bool canContinue)
+        {
+            _continueIcon.sprite = currency.Icon;
+            _continuePrice.text = AmountFormatter.Format(price);
+            _continueButton.interactable = canContinue;
+
+            string have = $"{AmountFormatter.Format(balance)} {currency.DisplayName}";
+            if (canContinue)
+                _message.text = $"Pay to keep your rewards and spin this zone again.\nYou have {have}.";
+            else if (continuesLeft == 0)
+                _message.text = "No continues left this run.\nRestarting loses the rewards you collected.";
+            else
+                _message.text = $"Not enough {currency.DisplayName} to continue: you have {have}.\nRestarting loses the rewards you collected.";
+
+            Show();
+        }
 
         protected override void OnShow()
         {
@@ -26,21 +59,32 @@ namespace WheelOfVertigo.UI.Views
             _icon.DOShakeRotation(0.6f, new Vector3(0f, 0f, 25f), 12).SetDelay(0.2f);
         }
 
-        private void OnEnable() => _restartButton.onClick.AddListener(HandleRestartClicked);
+        private void OnEnable()
+        {
+            _restartButton.onClick.AddListener(HandleRestartClicked);
+            _continueButton.onClick.AddListener(HandleContinueClicked);
+        }
 
         protected override void OnDisable()
         {
             base.OnDisable();
             _restartButton.onClick.RemoveListener(HandleRestartClicked);
+            _continueButton.onClick.RemoveListener(HandleContinueClicked);
             _icon.DOKill(true);
         }
 
         private void HandleRestartClicked() => RestartRequested?.Invoke();
 
+        private void HandleContinueClicked() => ContinueRequested?.Invoke();
+
         protected override void OnValidate()
         {
             base.OnValidate();
             transform.AssignIfFound(ref _restartButton, RestartButtonName);
+            transform.AssignIfFound(ref _continueButton, ContinueButtonName);
+            transform.AssignIfFound(ref _continueIcon, ContinueIconName);
+            transform.AssignIfFound(ref _continuePrice, ContinuePriceName);
+            transform.AssignIfFound(ref _message, MessageName);
             transform.AssignIfFound(ref _icon, IconName);
         }
     }

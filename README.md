@@ -39,7 +39,7 @@ The same moment at 20:9, 16:9 and 4:3. The panels stay pinned to their edges and
 ## How it plays
 
 - Each zone has an 8-slice wheel. Spin it to win the reward the indicator stops on.
-- Normal zones use the **bronze** wheel. One of its slices is a **bomb**, and it takes everything collected in the run.
+- Normal zones use the **bronze** wheel. One of its slices is a **bomb**, which puts everything collected in the run at stake.
 - Every 5th zone is a **safe zone** with a **silver** wheel and no bomb.
 - Every 30th zone is a **super zone** with a **golden** wheel, special rewards and no bomb.
 - Each zone type is a `ZoneDefinition` asset, so a new type (a "Mega Zone", say) is new data rather than new code. See *Adding a zone type* below.
@@ -47,7 +47,10 @@ The same moment at 20:9, 16:9 and 4:3. The panels stay pinned to their edges and
   - The SUPER ZONE card shows the weapon the next super zone unlocks.
 - Reward amounts grow by 15% of their base value every zone.
 - **Exit** is enabled only in safe and super zones, the zones without a bomb, and only while the wheel is idle. In normal zones it stays disabled, so leaving can't be used to dodge the bomb. It asks for confirmation first, then shows what you walked away with.
-- Hitting the bomb shows the bomb popup. **Restart** begins a new run at zone 1.
+- Leaving adds the run's cash and gold to the **wallet**, shown under the zone cards. The wallet is saved, so its balances carry over to the next run and the next launch. A new player starts with 25,000 cash and 5,000 gold. Other rewards are listed in the summary, but there is no item inventory to keep them in.
+- Hitting the bomb shows the bomb popup, which offers two choices:
+  - **Continue** costs gold and plays the same zone again with the run's rewards. A run's continues cost 100, 150, 250, 400, 600, 900 and then 1,400 gold each, and a run can buy at most 10. The button is disabled when the player can't afford the next one or has none left, and the popup says why.
+  - **Restart** gives up the run's rewards and begins a new run at zone 1.
 
 ## Architecture
 
@@ -61,10 +64,12 @@ GameConfig (SO) ──► GamePresenter ──► Views (MonoBehaviours, no game
                         ├─ ZoneRules        each zone's type, its unlock, the next zone of a type, reward growth
                         ├─ IWheelFactory    builds a zone's wheel from its zone type's wheel config
                         ├─ ISlicePicker     picks the landing slice (seeded random)
-                        └─ RewardInventory  rewards collected this run
+                        ├─ RewardInventory  rewards collected this run
+                        ├─ Wallet           saved currency balances (IWalletStorage: PlayerPrefs in the game)
+                        └─ ContinueRules    the continue currency, price list and limit per run
 ```
 
-- **`GameSession`** is a small state machine: `Ready → Spinning → Collecting → Ready`, or `→ Busted` / `→ CashedOut`. Arriving at a zone with a guaranteed reward goes through `Unlocking` until it is claimed. It decides every outcome before any animation plays.
+- **`GameSession`** is a small state machine: `Ready → Spinning → Collecting → Ready`, or `→ Busted` / `→ CashedOut`. A paid continue takes `Busted` back to `Ready`. Arriving at a zone with a guaranteed reward goes through `Unlocking` until it is claimed. It decides every outcome before any animation plays.
   - It depends only on interfaces, so tests drive it with a fixed picker and fake wheels.
   - It has no Unity or DOTween dependencies.
 - **`GamePresenter`** is the composition root. It turns view events into session calls and sequences the animations: spin, then reward fly-in, then zone bar slide, then wheel tier change. While a step is still animating it blocks input.
@@ -82,7 +87,7 @@ Everything is data, set in the Inspector:
 
 | Asset | What it controls |
 |---|---|
-| `Data/game_config.asset` | The default zone type, the ordered list of special zone types, reward growth, bomb icon, seed (0 = random) |
+| `Data/game_config.asset` | The default zone type, the ordered list of special zone types, reward growth, bomb icon, seed (0 = random), the wallet's currencies with their starting balances, and the continue currency, price list and limit per run |
 | `Data/Zones/zone_*.asset` | A zone type: its interval, wheel, guaranteed unlocks (in order, repeating) and zone bar colours |
 | `Data/Wheels/wheel_*.asset` | Wheel art, title, subtitle, and each slice's type, reward and base amount |
 | `Data/Rewards/reward_*.asset` | A reward's name, icon and kind |
@@ -91,8 +96,9 @@ Everything is data, set in the Inspector:
 The game's own rules check this data when it starts, and throw an exception that names the asset to fix:
 - `ZoneRules` rejects a missing default zone, an empty entry in the zone list or in an unlock list, the default zone listed again as a special zone, an interval below 2, and a zone type that can never appear because an earlier type in the list always claims its zones.
 - `WheelFactory` checks every zone type's wheel. Each needs a wheel with 8 slices, and every reward slice needs a reward and an amount of at least 1. The default zone's wheel needs exactly one bomb, and special zones' wheels need none.
+- `Wallet` rejects an empty or repeated currency and a negative starting balance. `ContinueRules` needs a currency, at least one price, every price at least 1, and a limit of 0 or more (0 turns continues off). `GameSession` rejects a continue currency the wallet doesn't keep.
 
-A misconfigured wheel therefore stops Play mode with that exception. `GameConfigBuildCheck` runs the same checks before every build and fails the build, and the `ShippedConfig_PassesEveryRule` test runs them on the shipped config.
+A misconfigured wheel therefore stops Play mode with that exception. `GameConfigBuildCheck` runs the same checks before every build and fails the build, and the `GameConfigTests.ShippedConfig_PassesEveryRule` test runs them on the shipped config.
 
 ### Adding a zone type
 
@@ -110,9 +116,10 @@ In the Editor and in development builds, a **CHEATS** button sits in the bottom-
 - skip to any zone, or to the next zone of each special type, winning the zones in between and claiming their unlocks
 - choose the slice the next spin lands on, including the bomb (tap it again to go back to random)
 - add every reward on the current wheel, to fill the reward list
+- add 1,000 of every wallet currency, or empty the wallet to try the bomb popup without enough gold
 - run the game at 0.25x, 1x or 3x speed
 
-Cheats go through `GameSession`'s normal API, so the rules still hold. The menu (`UI/Cheats/`) and the presenter's cheat hooks (`GamePresenter.Cheats.cs`) are compiled only when `UNITY_EDITOR` or `DEVELOPMENT_BUILD` is defined, so a release build contains none of it. The menu is drawn with IMGUI to keep it out of the game's canvas, prefabs and atlases.
+Cheats go through the normal `GameSession` and `Wallet` API, so the rules still hold. The menu (`UI/Cheats/`) and the presenter's cheat hooks (`GamePresenter.Cheats.cs`) are compiled only when `UNITY_EDITOR` or `DEVELOPMENT_BUILD` is defined, so a release build contains none of it. The menu is drawn with IMGUI to keep it out of the game's canvas, prefabs and atlases.
 
 ## UI rules
 

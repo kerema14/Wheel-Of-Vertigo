@@ -8,16 +8,17 @@ using WheelOfVertigo.UI.Presenters;
 namespace WheelOfVertigo.UI.Cheats
 {
     /// <summary>
-    /// A cheat menu for testing: skip to a zone, choose where the next spin lands, fill the reward list and
-    /// change the game speed. It is drawn with IMGUI so it stays out of the game's canvas, prefabs and atlases.
-    /// GamePresenter adds it at runtime, and it only exists in the Editor and development builds.
+    /// A cheat menu for testing: skip to a zone, choose where the next spin lands, fill the reward list,
+    /// fill or empty the wallet and change the game speed. It is drawn with IMGUI so it stays out of the game's
+    /// canvas, prefabs and atlases. GamePresenter adds it at runtime, and it only exists in the Editor and
+    /// development builds.
     /// </summary>
     internal sealed class CheatMenu : MonoBehaviour
     {
         private const float ReferenceHeight = 1080f;   // the menu is laid out at 1080p and scaled to the screen
         private const float Margin = 24f;
         private const float PanelWidth = 460f;
-        private const float PanelTop = 270f;           // below the zone info cards
+        private const float PanelTop = 270f;           // below the zone info cards, over the wallet
         private static readonly float[] Speeds = { 0.25f, 1f, 3f };
 
         private GamePresenter _presenter;
@@ -30,11 +31,16 @@ namespace WheelOfVertigo.UI.Cheats
         private GUIStyle _label;
         private GUIStyle _field;
         private GUIStyle _panel;
+        private Texture2D _panelBackground;
 
         public void Initialize(GamePresenter presenter) => _presenter = presenter;
 
-        // Time.timeScale outlives Play mode in the Editor, so leave it the way the game expects.
-        private void OnDestroy() => Time.timeScale = 1f;
+        private void OnDestroy()
+        {
+            // Time.timeScale outlives Play mode in the Editor, so leave it the way the game expects.
+            Time.timeScale = 1f;
+            Destroy(_panelBackground);
+        }
 
         private void OnGUI()
         {
@@ -71,6 +77,7 @@ namespace WheelOfVertigo.UI.Cheats
             GUILayout.Space(8f);
             if (GUILayout.Button("Add this wheel's rewards", _button))
                 _presenter.CheatAddWheelRewards();
+            DrawWallet();
 
             GUI.enabled = true;
             DrawSpeed();
@@ -125,6 +132,16 @@ namespace WheelOfVertigo.UI.Cheats
                 _presenter.CheatForcedSlice = selected ? (int?)null : index;
         }
 
+        private void DrawWallet()
+        {
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Wallet +1K each", _button))
+                _presenter.CheatAddToWallet(1000);
+            if (GUILayout.Button("Empty wallet", _button))
+                _presenter.CheatEmptyWallet();
+            GUILayout.EndHorizontal();
+        }
+
         private void DrawSpeed()
         {
             GUILayout.Label("GAME SPEED", _label);
@@ -154,7 +171,12 @@ namespace WheelOfVertigo.UI.Cheats
             _selectedSliceButton.normal.textColor = _selectedSliceButton.hover.textColor = _selectedButton.normal.textColor;
             _label = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, margin = new RectOffset(4, 4, 10, 2) };
             _field = new GUIStyle(GUI.skin.textField) { fontSize = 24, fixedHeight = 48f, alignment = TextAnchor.MiddleCenter };
+            // The default box is see-through, and the panel covers the wallet, so it gets a solid background.
+            _panelBackground = new Texture2D(1, 1);
+            _panelBackground.SetPixel(0, 0, new Color(0.1f, 0.1f, 0.1f));
+            _panelBackground.Apply();
             _panel = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 10, 12) };
+            _panel.normal.background = _panelBackground;
         }
     }
 }

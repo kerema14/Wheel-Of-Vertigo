@@ -24,7 +24,15 @@ namespace WheelOfVertigo.EditorTools
 
                 try
                 {
-                    _ = new WheelFactory(config.CreateRules());
+                    // Builds what the game builds at startup. The wallet gets a throwaway storage, so the check
+                    // never reads or writes saved balances.
+                    ZoneRules rules = config.CreateRules();
+                    _ = new GameSession(
+                        rules,
+                        new WheelFactory(rules),
+                        new RandomSlicePicker(config.Seed),
+                        config.CreateWallet(new MemoryWalletStorage()),
+                        config.CreateContinueRules());
                 }
                 catch (ArgumentException e)
                 {

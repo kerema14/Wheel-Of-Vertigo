@@ -2,6 +2,7 @@
 using UnityEngine;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
+using WheelOfVertigo.Core.Saving;
 using WheelOfVertigo.UI.Views;
 
 namespace WheelOfVertigo.UI.Presenters
@@ -23,6 +24,7 @@ namespace WheelOfVertigo.UI.Presenters
         [SerializeField] private ZoneBarView _zoneBarView;
         [SerializeField] private ZoneInfoView _zoneInfoView;
         [SerializeField] private RewardPanelView _rewardPanelView;
+        [SerializeField] private WalletView _walletView;
         [SerializeField] private RewardFlyAnimator _rewardFlyAnimator;
         [SerializeField] private BombPopupView _bombPopupView;
         [SerializeField] private ExitConfirmPopupView _exitConfirmPopupView;
@@ -38,11 +40,13 @@ namespace WheelOfVertigo.UI.Presenters
             Application.targetFrameRate = _targetFrameRate;
 
             ZoneRules rules = _config.CreateRules();
+            Wallet wallet = _config.CreateWallet(new PlayerPrefsWalletStorage());
             ISlicePicker picker = new RandomSlicePicker(_config.Seed);
             SetUpCheats(ref picker);
-            _session = new GameSession(rules, new WheelFactory(rules), picker);
+            _session = new GameSession(rules, new WheelFactory(rules), picker, wallet, _config.CreateContinueRules());
             _zoneBarView.Initialize(rules);
             _zoneInfoView.Initialize(rules);
+            _walletView.Initialize(wallet);
         }
 
         // Implemented in GamePresenter.Cheats.cs, which only compiles in the Editor and development builds.
@@ -55,6 +59,7 @@ namespace WheelOfVertigo.UI.Presenters
             _wheelView.SpinRequested += OnSpinRequested;
             _rewardPanelView.ExitRequested += OnExitRequested;
             _bombPopupView.RestartRequested += OnRestartRequested;
+            _bombPopupView.ContinueRequested += OnContinueRequested;
             _exitConfirmPopupView.LeaveRequested += OnLeaveConfirmed;
             _exitConfirmPopupView.StayRequested += OnStayRequested;
             _cashOutPopupView.CollectRequested += OnCollectRequested;
@@ -71,6 +76,7 @@ namespace WheelOfVertigo.UI.Presenters
             _wheelView.SpinRequested -= OnSpinRequested;
             _rewardPanelView.ExitRequested -= OnExitRequested;
             _bombPopupView.RestartRequested -= OnRestartRequested;
+            _bombPopupView.ContinueRequested -= OnContinueRequested;
             _exitConfirmPopupView.LeaveRequested -= OnLeaveConfirmed;
             _exitConfirmPopupView.StayRequested -= OnStayRequested;
             _cashOutPopupView.CollectRequested -= OnCollectRequested;
@@ -152,13 +158,26 @@ namespace WheelOfVertigo.UI.Presenters
                 }));
         }
 
-        private void PlayBomb(SpinResult result)
+        private void PlayBomb(SpinResult result) => _wheelView.PlayBomb(result.SliceIndex, ShowBombPopup);
+
+        // The run's rewards stay in the panel: they are only lost if the player restarts instead of continuing.
+        private void ShowBombPopup()
         {
-            _wheelView.PlayBomb(result.SliceIndex, () =>
-            {
-                _rewardPanelView.Clear();
-                _bombPopupView.Show();
-            });
+            RewardDefinition currency = _session.ContinueRules.Currency;
+            _bombPopupView.Show(
+                currency,
+                _session.ContinuePrice,
+                _session.Wallet.GetBalance(currency),
+                _session.ContinuesLeft,
+                _session.CanContinue);
+        }
+
+        private void OnContinueRequested()
+        {
+            if (!_session.CanContinue) return;
+
+            _session.Continue();
+            _bombPopupView.Hide(() => _walletView.AnimateBalances(_session.Wallet));
         }
 
         private void OnExitRequested()
@@ -178,7 +197,12 @@ namespace WheelOfVertigo.UI.Presenters
 
         private void OnRestartRequested() => _bombPopupView.Hide(RestartRun);
 
-        private void OnCollectRequested() => _cashOutPopupView.Hide(RestartRun);
+        // CashOut already put the currencies in the wallet; the balances count up once the summary is out of the way.
+        private void OnCollectRequested() => _cashOutPopupView.Hide(() =>
+        {
+            _walletView.AnimateBalances(_session.Wallet);
+            RestartRun();
+        });
 
         private void RestartRun()
         {

@@ -1,6 +1,5 @@
 using System;
 using NUnit.Framework;
-using UnityEditor;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
 
@@ -96,21 +95,6 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(0, wheel.Slices[0].Amount);
             Assert.AreSame(_cash, wheel.Slices[1].Reward);
             Assert.AreEqual(200, wheel.Slices[1].Amount, "10 zones of 10% growth double the base amount");
-        }
-
-        [Test]
-        public void ShippedConfig_PassesEveryRule()
-        {
-            string[] guids = AssetDatabase.FindAssets($"t:{nameof(GameConfig)}");
-            Assert.IsNotEmpty(guids, "no GameConfig asset found");
-
-            foreach (string guid in guids)
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                var config = AssetDatabase.LoadAssetAtPath<GameConfig>(path);
-
-                Assert.DoesNotThrow(() => new WheelFactory(config.CreateRules()), path);
-            }
         }
 
         /// <summary>A normal zone every 2nd zone and a safe zone every 5th, each with its own wheel.</summary>

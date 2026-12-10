@@ -19,3 +19,11 @@ MonoBehaviour:
   _rewardGrowthPerZone: 0.15
   _bombIcon: {fileID: 21300000, guid: ecbf9f12997096d4087be1be3e663696, type: 3}
   _seed: 0
+  _wallet:
+  - _currency: {fileID: 11400000, guid: 1195530eaf41e4443abf1ea55b31f726, type: 2}
+    _amount: 25000
+  - _currency: {fileID: 11400000, guid: 21693a4aefc8c2e4c95706c1921a3921, type: 2}
+    _amount: 5000
+  _continueCurrency: {fileID: 11400000, guid: 21693a4aefc8c2e4c95706c1921a3921, type: 2}
+  _continuePrices: 6400000096000000fa00000090010000580200008403000078050000
+  _maxContinuesPerRun: 10

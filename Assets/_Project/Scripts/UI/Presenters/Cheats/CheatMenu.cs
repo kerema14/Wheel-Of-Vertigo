@@ -19,7 +19,7 @@ namespace WheelOfVertigo.UI.Cheats
         private const float REFERENCE_HEIGHT = 1080f;   // the menu is laid out at 1080p and scaled to the screen
         private const float MARGIN = 24f;
         private const float PANEL_WIDTH = 460f;
-        private const float PANEL_TOP = 270f;           // below the zone info cards, where the wallet shows
+        private const float PANEL_TOP = 270f;           // below the zone info cards
         private static readonly float[] SPEEDS = { 0.25f, 1f, 3f };
 
         #endregion

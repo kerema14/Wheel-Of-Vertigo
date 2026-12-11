@@ -11,8 +11,9 @@ namespace WheelOfVertigo.UI.Views
     /// The wallet's balances, one row per currency. Unlike the rewards panel, they carry over between runs.
     /// The rows go straight under the panel, whose layout group stacks them below the title and grows the
     /// panel's frame to fit however many currencies the config lists.
-    /// The wallet only shows with the bomb popup, so its canvas sorts above the popups (order 2) to draw over the
-    /// dim. Hidden, it has its Canvas turned off like a popup, so nothing is drawn.
+    /// The wallet only shows with the bomb popup. It isn't part of the HUD: it sits in its own safe-area overlay at
+    /// the top-right corner, and its canvas sorts above the popups (order 2) to draw over the dim. Hidden, it has its
+    /// Canvas turned off like a popup, so nothing is drawn.
     /// </summary>
     public sealed class WalletView : MonoBehaviour, IWalletView
     {

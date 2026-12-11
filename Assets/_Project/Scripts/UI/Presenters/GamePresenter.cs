@@ -272,14 +272,10 @@ namespace WheelOfVertigo.UI.Presenters
             }
 
             _session.Continue();
-            ClosePopup(_bombPopupView, OnContinued);
-        }
 
-        // The session took the payment at once; the balance counts down once the popup is out of the way.
-        private void OnContinued()
-        {
+            // The wallet stays in view above the popup, so the payment counts down while the popup closes.
             _walletView.AnimateBalances(_session.Wallet);
-            ReturnToIdle();
+            ClosePopup(_bombPopupView, ReturnToIdle);
         }
 
         private void OnRestartRequested(RestartRequestedEvent _)
@@ -336,14 +332,9 @@ namespace WheelOfVertigo.UI.Presenters
                 return;
             }
 
-            ClosePopup(_cashOutPopupView, OnCollected);
-        }
-
-        // CashOut already put the currencies in the wallet; the balances count up once the summary is out of the way.
-        private void OnCollected()
-        {
+            // CashOut already put the currencies in the wallet. Collect is the moment the player sees them arrive.
             _walletView.AnimateBalances(_session.Wallet);
-            RestartRun();
+            ClosePopup(_cashOutPopupView, RestartRun);
         }
 
         private void RestartRun()

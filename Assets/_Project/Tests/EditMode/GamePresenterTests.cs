@@ -205,6 +205,7 @@ namespace WheelOfVertigo.Tests
 
             Assert.AreEqual(PresentationPhase.ClosingPopup, _presenter.Phase);
             Assert.AreEqual(SessionState.Ready, _session.State, "the session has already taken the payment");
+            Assert.AreEqual(1, _walletView.AnimateCount, "the wallet is in view above the popup, so it counts down at once");
             Assert.IsFalse(_wheel.SpinInteractable);
 
             _bus.Publish(new RestartRequestedEvent());
@@ -261,11 +262,15 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(2, _cashOutPopup.Rewards.Count);
             Assert.AreEqual(collectedCash, _wallet.GetBalance(_cash));
 
+            _cashOutPopup.WaitsToHide = true;
             _bus.Publish(new CollectRequestedEvent());
+
+            Assert.AreEqual(1, _walletView.AnimateCount, "the wallet is in view above the popup, so it counts up at once");
+
+            _cashOutPopup.Hiding.Finish();
             _wheel.TierChange.Finish();   // zone 1's wheel replaces the safe wheel
 
             Assert.IsFalse(_cashOutPopup.IsShown);
-            Assert.AreEqual(1, _walletView.AnimateCount);
             Assert.AreEqual(1, _zoneBar.Zone);
             Assert.AreEqual(0, _rewardPanel.EntryCount);
             Assert.IsTrue(_wheel.SpinInteractable);

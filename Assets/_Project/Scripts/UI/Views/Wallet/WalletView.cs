@@ -10,6 +10,8 @@ namespace WheelOfVertigo.UI.Views
     /// The wallet's balances, one row per currency. Unlike the rewards panel, they carry over between runs.
     /// The rows go straight under the panel, whose layout group stacks them below the title and grows the
     /// panel's frame to fit however many currencies the config lists.
+    /// The panel's canvas sorts above the popups (order 2), so the balances stay in view while a popup asks the
+    /// player to pay or collect.
     /// </summary>
     public sealed class WalletView : MonoBehaviour, IWalletView
     {

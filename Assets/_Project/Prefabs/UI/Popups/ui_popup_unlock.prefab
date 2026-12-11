@@ -419,6 +419,7 @@ MonoBehaviour:
   _showEase: 27
   _hideToScale: 0.8
   _hideEase: 26
+  _panelsAboveDim: []
   _canvas: {fileID: 8637392856415964610}
   _raycaster: {fileID: 7950250851195672021}
   _dim: {fileID: 96978197765605470}

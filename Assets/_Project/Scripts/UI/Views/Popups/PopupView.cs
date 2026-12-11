@@ -15,6 +15,8 @@ namespace WheelOfVertigo.UI.Views
     /// content child do the animating.
     /// The popup canvases sort above the HUD (sorting order 1). The root canvas has no raycaster, so Unity doesn't
     /// compare depth across the per-panel raycasters; the sorting order is what puts the dim's hit first.
+    /// The wallet always sorts above the popups (order 2). A popup can lift other HUD panels to that order while it
+    /// shows, so they stay bright above its dim.
     /// </summary>
     public abstract class PopupView : MonoBehaviour, IPopupView
     {
@@ -39,6 +41,9 @@ namespace WheelOfVertigo.UI.Views
         [Tooltip("The content shrinks to this scale as it hides.")]
         [SerializeField, Min(0f)] private float _hideToScale = 0.8f;
         [SerializeField] private Ease _hideEase = Ease.InBack;
+
+        [Tooltip("HUD panels that stay bright above the dim while this popup shows, such as the rewards the bomb puts at stake.")]
+        [SerializeField] private Canvas[] _panelsAboveDim;
 
         [Header("References (set from the hierarchy in OnValidate)")]
         [SerializeField] private Canvas _canvas;
@@ -91,6 +96,7 @@ namespace WheelOfVertigo.UI.Views
         {
             _sequence?.Kill();
             SetShown(true);
+            SetPanelsAboveDim(true);
 
             SetDimAlpha(0f);
             _content.localScale = Vector3.one * _showFromScale;
@@ -120,6 +126,8 @@ namespace WheelOfVertigo.UI.Views
                 .OnComplete(() =>
                 {
                     SetShown(false);
+                    // Only now that the dim has faded out, so the panels don't drop under it and flash dark.
+                    SetPanelsAboveDim(false);
                     OnHidden();
                     onHidden?.Invoke();
                 });
@@ -154,6 +162,16 @@ namespace WheelOfVertigo.UI.Views
             Color color = _dim.color;
             color.a = alpha;
             _dim.color = color;
+        }
+
+        // One above this popup's canvas: the panel draws over the dim, and its raycaster is hit before the dim's.
+        private void SetPanelsAboveDim(bool above)
+        {
+            foreach (Canvas panel in _panelsAboveDim)
+            {
+                panel.overrideSorting = above;
+                panel.sortingOrder = _canvas.sortingOrder + 1;
+            }
         }
 
         #endregion

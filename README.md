@@ -47,8 +47,8 @@ The same moment at 20:9, 16:9 and 4:3. The panels stay pinned to their edges and
   - The SUPER ZONE card shows the weapon the next super zone unlocks.
 - Reward amounts grow by 15% of their base value every zone.
 - **Exit** is enabled only in safe and super zones, the zones without a bomb, and only while the wheel is idle. In normal zones it stays disabled, so leaving can't be used to dodge the bomb. It asks for confirmation first, then shows what you walked away with.
-- Leaving adds the run's cash and gold to the **wallet**, shown under the zone cards. It stays in view above every popup, so the player sees a continue being paid for and a cash-out arriving. The wallet is saved, so its balances carry over to the next run and the next launch. A new player starts with 25,000 cash and 5,000 gold. Other rewards are listed in the summary, but there is no item inventory to keep them in.
-- Hitting the bomb shows the bomb popup over a dim with red edges. The run's rewards stay bright above the dim next to the wallet, since they are what's at stake. The popup offers two choices:
+- Leaving adds the run's cash and gold to the **wallet**. The wallet is shown only with the bomb popup, where the player decides whether to pay for a continue. It is saved, so its balances carry over to the next run and the next launch. A new player starts with 25,000 cash and 5,000 gold. Other rewards are listed in the summary, but there is no item inventory to keep them in.
+- Hitting the bomb shows the bomb popup over a dim with red edges. The wallet fades in under the zone cards, and the run's rewards stay bright above the dim, since they are what's at stake. The popup offers two choices:
   - **Continue** costs gold and plays the same zone again with the run's rewards. A run's continues cost 100, 150, 250, 400, 600, 900 and then 1,400 gold each, and a run can buy at most 10. The button is disabled when the player can't afford the next one or has none left, and the popup says why.
   - **Restart** gives up the run's rewards and begins a new run at zone 1.
 
@@ -112,7 +112,7 @@ Everything is data, set in the Inspector:
 
 Each popup also lists the HUD panels that stay bright above its dim while it shows. In the scene, the bomb popup lists the rewards panel.
 
-The other views keep their animation tuning as Inspector fields on their own prefab: each popup's show and hide (the unlock popup dims more than the others), the bomb and unlock popups' icon flourishes, the reward entry's count, appear and punch, the zone bar's slide and the zone cards' pulse. The fly-in icons' burst and flight are on the `RewardFlyAnimator` in the scene. The code keeps only fixed numbers, as named constants such as a full turn of 360 degrees.
+The other views keep their animation tuning as Inspector fields on their own prefab: each popup's show and hide (the unlock popup dims more than the others), the wallet's fade, the bomb and unlock popups' icon flourishes, the reward entry's count, appear and punch, the zone bar's slide and the zone cards' pulse. The fly-in icons' burst and flight are on the `RewardFlyAnimator` in the scene. The code keeps only fixed numbers, as named constants such as a full turn of 360 degrees.
 
 The game's own rules check this data when it starts, and throw an exception that names the asset to fix:
 - `ZoneRules` rejects a missing default zone, an empty entry in the zone list or in an unlock list, the default zone listed again as a special zone, an interval below 2, and a zone type that can never appear because an earlier type in the list always claims its zones.
@@ -180,14 +180,14 @@ These follow Unity's *Optimize your game performance for mobile, XR, and the web
 | `ui_rect_wheel_spin_root` (inside the wheel) | The wheel turns | None |
 | `ui_panel_rewards` | The exit button's state changes | Yes, for exit and scrolling |
 | `ui_rect_rewards_list` (inside the rewards panel) | It scrolls, or an amount counts up | None |
-| `ui_panel_wallet` | A balance counts up or down | None |
+| `ui_panel_wallet` | It fades in or out with the bomb popup, or a paid continue counts down | None |
 | `ui_rect_reward_fly_layer` | Icons fly in | None |
 | `ui_popup_*` | A popup animates | Yes, while shown |
 
 - **Raycasting.** Only canvases with something to click have a GraphicRaycaster, and Raycast Target is off everywhere else.
   - Without a raycaster on the root canvas, Unity doesn't order hits by depth across canvases. The popup canvases therefore use Override Sorting with order 1, so their dim takes the click before anything behind it.
-  - The wallet's canvas always uses order 2, so it draws above every popup. While the bomb popup shows, it lifts the rewards panel to order 2 as well. The panel can still be scrolled, and its Exit button stays disabled.
-- **Hidden popups.** A hidden popup has its Canvas and GraphicRaycaster turned off instead of its GameObject. Nothing is drawn or hit, and its meshes are kept for the next time it shows.
+  - The wallet's canvas uses order 2, so it draws above the bomb popup's dim. While the bomb popup shows, it lifts the rewards panel to order 2 as well. The panel can still be scrolled, and its Exit button stays disabled.
+- **Hidden popups.** A hidden popup has its Canvas and GraphicRaycaster turned off instead of its GameObject. Nothing is drawn or hit, and its meshes are kept for the next time it shows. The wallet has its Canvas turned off the same way while the bomb popup isn't up.
 - **Layout groups.** They are used only where the content changes: the reward list, the cash-out grid, and each zone card's row, whose number width and reward cell vary. None is nested in another.
   - The wheel slices and the zone info cards are placed with anchors. A slice with no amount (the bomb) moves its icon's bottom edge in code.
 - **Textures.**

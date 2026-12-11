@@ -104,6 +104,7 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
             Assert.IsTrue(_wheel.SpinInteractable);
             Assert.IsFalse(_rewardPanel.ExitInteractable, "zone 1's wheel has a bomb");
+            Assert.IsFalse(_walletView.IsShown, "the wallet only shows with the bomb popup");
         }
 
         [Test]
@@ -151,10 +152,12 @@ namespace WheelOfVertigo.Tests
             _bus.Publish(new SpinRequestedEvent());
             _wheel.Spin.Finish();
             Assert.IsFalse(_bombPopup.IsShown, "the popup waits for the bomb animation");
+            Assert.IsFalse(_walletView.IsShown);
             Assert.AreEqual(PresentationPhase.PlayingBomb, _presenter.Phase);
             _wheel.Bomb.Finish();
 
             Assert.IsTrue(_bombPopup.IsShown);
+            Assert.IsTrue(_walletView.IsShown, "the player sees what they have to pay with");
             Assert.AreEqual(PresentationPhase.BombPopup, _presenter.Phase);
             Assert.AreEqual(CONTINUE_PRICES[0], _bombPopup.Price);
             Assert.AreEqual(STARTING_GOLD, _bombPopup.Balance);
@@ -175,6 +178,7 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(STARTING_GOLD - CONTINUE_PRICES[0], _wallet.GetBalance(_gold), "a double tap pays once");
             Assert.IsFalse(_bombPopup.IsShown);
             Assert.AreEqual(1, _walletView.AnimateCount);
+            Assert.IsFalse(_walletView.IsShown);
             Assert.AreEqual(2, _session.CurrentZone.Index);
             Assert.IsTrue(_wheel.SpinInteractable);
         }
@@ -205,13 +209,15 @@ namespace WheelOfVertigo.Tests
 
             Assert.AreEqual(PresentationPhase.ClosingPopup, _presenter.Phase);
             Assert.AreEqual(SessionState.Ready, _session.State, "the session has already taken the payment");
-            Assert.AreEqual(1, _walletView.AnimateCount, "the wallet is in view above the popup, so it counts down at once");
+            Assert.AreEqual(1, _walletView.AnimateCount, "the wallet is still in view, so it counts down at once");
+            Assert.IsTrue(_walletView.IsShown, "the wallet leaves once the popup has gone");
             Assert.IsFalse(_wheel.SpinInteractable);
 
             _bus.Publish(new RestartRequestedEvent());
             _bus.Publish(new SpinRequestedEvent());
             _bombPopup.Hiding.Finish();
 
+            Assert.IsFalse(_walletView.IsShown);
             Assert.AreEqual(2, _session.CurrentZone.Index, "the restart tap was ignored");
             Assert.AreEqual(spins, _wheel.SpinCount, "the spin tap was ignored");
             Assert.AreEqual(PresentationPhase.Idle, _presenter.Phase);
@@ -227,6 +233,7 @@ namespace WheelOfVertigo.Tests
             _bus.Publish(new RestartRequestedEvent());
 
             Assert.IsFalse(_bombPopup.IsShown);
+            Assert.IsFalse(_walletView.IsShown);
             Assert.AreEqual(0, _session.Inventory.Count);
             Assert.AreEqual(0, _rewardPanel.EntryCount);
             Assert.AreEqual(1, _zoneBar.Zone);
@@ -262,12 +269,9 @@ namespace WheelOfVertigo.Tests
             Assert.AreEqual(2, _cashOutPopup.Rewards.Count);
             Assert.AreEqual(collectedCash, _wallet.GetBalance(_cash));
 
-            _cashOutPopup.WaitsToHide = true;
+            Assert.IsFalse(_walletView.IsShown, "the wallet only shows with the bomb popup");
+
             _bus.Publish(new CollectRequestedEvent());
-
-            Assert.AreEqual(1, _walletView.AnimateCount, "the wallet is in view above the popup, so it counts up at once");
-
-            _cashOutPopup.Hiding.Finish();
             _wheel.TierChange.Finish();   // zone 1's wheel replaces the safe wheel
 
             Assert.IsFalse(_cashOutPopup.IsShown);

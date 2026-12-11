@@ -19,7 +19,7 @@ namespace WheelOfVertigo.UI.Cheats
         private const float REFERENCE_HEIGHT = 1080f;   // the menu is laid out at 1080p and scaled to the screen
         private const float MARGIN = 24f;
         private const float PANEL_WIDTH = 460f;
-        private const float PANEL_TOP = 270f;           // below the zone info cards, over the wallet
+        private const float PANEL_TOP = 270f;           // below the zone info cards, where the wallet shows
         private static readonly float[] SPEEDS = { 0.25f, 1f, 3f };
 
         #endregion
@@ -243,7 +243,7 @@ namespace WheelOfVertigo.UI.Cheats
             _selectedSliceButton.normal.textColor = _selectedSliceButton.hover.textColor = _selectedButton.normal.textColor;
             _label = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, margin = new RectOffset(4, 4, 10, 2) };
             _field = new GUIStyle(GUI.skin.textField) { fontSize = 24, fixedHeight = 48f, alignment = TextAnchor.MiddleCenter };
-            // The default box is see-through, and the panel covers the wallet, so it gets a solid background.
+            // The default box is see-through, and the panel sits over the HUD, so it gets a solid background.
             _panelBackground = new Texture2D(1, 1);
             _panelBackground.SetPixel(0, 0, new Color(0.1f, 0.1f, 0.1f));
             _panelBackground.Apply();

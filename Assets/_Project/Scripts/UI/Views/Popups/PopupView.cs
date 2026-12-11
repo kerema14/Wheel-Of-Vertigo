@@ -15,8 +15,8 @@ namespace WheelOfVertigo.UI.Views
     /// content child do the animating.
     /// The popup canvases sort above the HUD (sorting order 1). The root canvas has no raycaster, so Unity doesn't
     /// compare depth across the per-panel raycasters; the sorting order is what puts the dim's hit first.
-    /// The wallet always sorts above the popups (order 2). A popup can lift other HUD panels to that order while it
-    /// shows, so they stay bright above its dim.
+    /// The wallet, shown only with the bomb popup, sorts above the popups (order 2). A popup can lift other HUD panels
+    /// to that order while it shows, so they stay bright above its dim.
     /// </summary>
     public abstract class PopupView : MonoBehaviour, IPopupView
     {

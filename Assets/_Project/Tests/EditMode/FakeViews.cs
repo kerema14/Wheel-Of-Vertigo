@@ -259,11 +259,22 @@ namespace WheelOfVertigo.Tests
     {
         #region Properties
 
+        public bool IsShown { get; private set; }
         public int AnimateCount { get; private set; }
 
         #endregion
 
         #region Public Methods
+
+        public void Show(Wallet wallet)
+        {
+            IsShown = true;
+        }
+
+        public void Hide()
+        {
+            IsShown = false;
+        }
 
         public void AnimateBalances(Wallet wallet)
         {

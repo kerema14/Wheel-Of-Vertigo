@@ -252,10 +252,12 @@ namespace WheelOfVertigo.UI.Presenters
         }
 
         // The run's rewards stay in the panel: they are only lost if the player restarts instead of continuing.
+        // The wallet only shows here, where the player decides whether to pay for a continue.
         private void ShowBombPopup()
         {
             SetPhase(PresentationPhase.BombPopup);
             RewardDefinition currency = _session.ContinueRules.Currency;
+            _walletView.Show(_session.Wallet);
             _bombPopupView.Show(
                 currency,
                 _session.ContinuePrice,
@@ -273,9 +275,9 @@ namespace WheelOfVertigo.UI.Presenters
 
             _session.Continue();
 
-            // The wallet stays in view above the popup, so the payment counts down while the popup closes.
+            // The wallet is still in view, so the payment counts down while the popup closes.
             _walletView.AnimateBalances(_session.Wallet);
-            ClosePopup(_bombPopupView, ReturnToIdle);
+            CloseBombPopup(ReturnToIdle);
         }
 
         private void OnRestartRequested(RestartRequestedEvent _)
@@ -285,7 +287,17 @@ namespace WheelOfVertigo.UI.Presenters
                 return;
             }
 
-            ClosePopup(_bombPopupView, RestartRun);
+            CloseBombPopup(RestartRun);
+        }
+
+        // The wallet leaves once the popup has gone, which also gives a paid continue time to count down.
+        private void CloseBombPopup(Action onClosed)
+        {
+            ClosePopup(_bombPopupView, () =>
+            {
+                _walletView.Hide();
+                onClosed();
+            });
         }
 
         private void OnExitRequested(ExitRequestedEvent _)
@@ -332,8 +344,6 @@ namespace WheelOfVertigo.UI.Presenters
                 return;
             }
 
-            // CashOut already put the currencies in the wallet. Collect is the moment the player sees them arrive.
-            _walletView.AnimateBalances(_session.Wallet);
             ClosePopup(_cashOutPopupView, RestartRun);
         }
 

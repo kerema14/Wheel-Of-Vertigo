@@ -76,7 +76,10 @@ namespace WheelOfVertigo.UI.Presenters
             }
         }
 
-        /// <summary>Adds <paramref name="amount"/> of every wallet currency, through the wallet like a cash-out does.</summary>
+        /// <summary>
+        /// Adds <paramref name="amount"/> of every wallet currency, through the wallet like a cash-out does. Cheats only act
+        /// while the wheel is idle, when the wallet is hidden; it shows the new balances the next time it appears.
+        /// </summary>
         internal void CheatAddToWallet(int amount)
         {
             if (!CheatCanAct)
@@ -88,8 +91,6 @@ namespace WheelOfVertigo.UI.Presenters
             {
                 _session.Wallet.Add(currency, amount);
             }
-
-            _walletView.AnimateBalances(_session.Wallet);
         }
 
         /// <summary>Spends every balance down to 0, to try the bomb popup when a continue is out of reach.</summary>
@@ -108,8 +109,6 @@ namespace WheelOfVertigo.UI.Presenters
                     _session.Wallet.Spend(currency, balance);
                 }
             }
-
-            _walletView.AnimateBalances(_session.Wallet);
         }
 
         #endregion

@@ -246,6 +246,7 @@ GameObject:
   - component: {fileID: 1074141638058211098}
   - component: {fileID: 5855991912784520773}
   - component: {fileID: 523517453384555788}
+  - component: {fileID: 6035337120675398225}
   m_Layer: 0
   m_Name: ui_panel_wallet
   m_TagString: Untagged
@@ -350,3 +351,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WheelOfVertigo.UI.Views.WalletView
   _entryPrefab: {fileID: 1766821742784914630, guid: 686377cb69bba8941b2ca98651bac165, type: 3}
+  _fadeDuration: 0.2
+  _canvas: {fileID: 3008907098892529006}
+  _group: {fileID: 6035337120675398225}
+--- !u!225 &6035337120675398225
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7610588408081135019}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0

@@ -5,9 +5,9 @@ Unity 6000.3.23f1, uGUI with TextMeshPro, DOTween and Sprite Atlas V2. The targe
 
 ## Gameplay
 
-https://github.com/user-attachments/assets/6a50419e-2f97-4317-8ce8-cedec09a4736
+https://github.com/user-attachments/assets/455d6e12-823d-4210-b3d9-a4fe2ead4701
 
-*Gameplay video (1 min 25 s), recorded on an Android phone at 20:9. The full-resolution recording is [on Google Drive](https://drive.google.com/file/d/1Cm9A9PnLuXBsa_ZO7vipa0eaxZQgDSsL/view?usp=drive_link).*
+*Gameplay video (1 min 50 s), recorded on an Android phone at 20:9. The full-resolution recording is [on Google Drive](https://drive.google.com/file/d/1NfmNCPQKPHu4a5fRv0m6eqe5xrGrbiby/view?usp=sharing).*
 
 <table>
   <tr>
@@ -19,8 +19,8 @@ https://github.com/user-attachments/assets/6a50419e-2f97-4317-8ce8-cedec09a4736
     <td align="center"><img src="Docs/Screenshots/super_zone.jpg" width="400" alt="The golden wheel at zone 30"><br>The super zone's golden wheel and special rewards</td>
   </tr>
   <tr>
-    <td align="center"><img src="Docs/Screenshots/cash_out.jpg" width="400" alt="The cash-out popup listing the collected rewards"><br>Leaving keeps everything collected in the run</td>
-    <td align="center"><img src="Docs/Screenshots/bomb.jpg" width="400" alt="The bomb popup"><br>The bomb takes every reward in the run</td>
+    <td align="center"><img src="Docs/Screenshots/cash_out.jpg" width="400" alt="The cash-out popup listing the collected rewards"><br>Leaving keeps everything collected; cash and gold go to the wallet</td>
+    <td align="center"><img src="Docs/Screenshots/bomb.jpg" width="400" alt="The bomb popup with its Continue price, the wallet and the run's rewards"><br>A bomb: pay gold to keep the run's rewards, or restart and lose them</td>
   </tr>
 </table>
 
@@ -94,7 +94,7 @@ GameSession (plain C#, unit-tested)
 
 - **`WheelOfVertigo.Core`** holds the data ScriptableObjects, the domain and the utilities, including the `EventBus`. It doesn't reference DOTween or the UI.
 - **`WheelOfVertigo.UI.Presenters`** holds `GamePresenter`, the view interfaces, the input events and the cheat menu. It references only Core, so the presenter can't depend on a concrete view.
-- **`WheelOfVertigo.Tests.EditMode`** is the EditMode test assembly (68 tests). Run it from the Test Runner.
+- **`WheelOfVertigo.Tests.EditMode`** is the EditMode test assembly (137 tests). Run it from the Test Runner.
 - The views and `GameInstaller` compile into `Assembly-CSharp`, because DOTween's modules compile into `firstpass`. They implement the presenter assembly's interfaces.
 
 ## Editing content

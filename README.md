@@ -42,9 +42,9 @@ The same moment at 20:9, 16:9 and 4:3. The panels stay pinned to their edges and
 - Normal zones use the **bronze** wheel. One of its slices is a **bomb**, which puts everything collected in the run at stake.
 - Every 5th zone is a **safe zone** with a **silver** wheel and no bomb.
 - Every 30th zone is a **super zone** with a **golden** wheel, special rewards and no bomb.
-- Each zone type is a `ZoneDefinition` asset, so a new type (a "Mega Zone", say) is new data rather than new code. See *Adding a zone type* below.
   - Reaching one also **unlocks a guaranteed weapon**. It is shown full screen, and **Claim** adds it to the run's rewards.
   - The SUPER ZONE card shows the weapon the next super zone unlocks.
+- Each zone type is a `ZoneDefinition` asset, so a new type (a "Mega Zone", say) is new data rather than new code. See *Adding a zone type* below.
 - Reward amounts grow by 15% of their base value every zone.
 - **Exit** is enabled only in safe and super zones, the zones without a bomb, and only while the wheel is idle. In normal zones it stays disabled, so leaving can't be used to dodge the bomb. It asks for confirmation first, then shows what you walked away with.
 - Leaving adds the run's cash and gold to the **wallet**. The wallet is shown only with the bomb popup, where the player decides whether to pay for a continue. It is saved, so its balances carry over to the next run and the next launch. A new player starts with 25,000 cash and 5,000 gold. Other rewards are listed in the summary, but there is no item inventory to keep them in.

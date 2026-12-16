@@ -154,7 +154,7 @@ Cheats go through the normal `GameSession` and `Wallet` API, so the rules still 
 | Rule | How it's met |
 |---|---|
 | Canvas scaler Expand | `ui_canvas_main` uses Scale With Screen Size at 1920x1080 with Expand. Panels are anchored to their edges. A `SafeAreaFitter` keeps the HUD clear of notches, and a second one does the same for the wallet's overlay. |
-| TextMeshPro | All text uses Oswald Bold SDF with a static atlas. |
+| TextMeshPro | All text uses Oswald Bold SDF with a static 2048x1024 atlas that holds every printable ASCII character. |
 | `_value` suffix | Every image or text that changes at runtime ends in `_value`, e.g. `ui_text_wheel_title_value`. |
 | General → specific names | `ui_<type>_<area>_<detail>`, e.g. `ui_image_wheel_indicator_value`. |
 | No needless Raycast Target / Maskable | These are only on for button graphics, popup dims (marked with `RaycastBlocker`) and graphics under a `RectMask2D`. |

@@ -6,7 +6,6 @@ using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>Asks the player to confirm before leaving the run, so a stray tap on Exit doesn't end it.</summary>
     public sealed class ExitConfirmPopupView : PopupView, IExitConfirmPopupView
     {
         #region Constants

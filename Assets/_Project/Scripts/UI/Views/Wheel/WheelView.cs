@@ -11,10 +11,6 @@ using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>
-    /// Shows a wheel and plays its animations. It never decides an outcome:
-    /// the presenter tells it which slice to land on.
-    /// </summary>
     public sealed class WheelView : MonoBehaviour, IWheelView
     {
         #region Constants
@@ -136,7 +132,6 @@ namespace WheelOfVertigo.UI.Views
             }
 
             int count = Mathf.Min(wheel.SliceCount, _slices.Length);
-            // Each slice's kind already chose its icon and label, so the view shows any kind the same way.
             for (int i = 0; i < count; i++)
             {
                 WheelSlice slice = wheel.GetSlice(i);
@@ -144,7 +139,6 @@ namespace WheelOfVertigo.UI.Views
             }
         }
 
-        /// <summary>Spins clockwise from wherever the wheel is now and stops with the given slice under the indicator.</summary>
         public void PlaySpin(int sliceIndex, Action onComplete)
         {
             _spinTween?.Kill();
@@ -176,7 +170,6 @@ namespace WheelOfVertigo.UI.Views
                 .OnComplete(() => onComplete?.Invoke());
         }
 
-        /// <summary>Shrinks the wheel away, lets the caller swap it while hidden, then pops it back.</summary>
         public void PlayTierChange(Action onHidden, Action onComplete)
         {
             ResetContentSequence();
@@ -188,7 +181,6 @@ namespace WheelOfVertigo.UI.Views
                 .OnComplete(() => onComplete?.Invoke());
         }
 
-        /// <summary>A light pulse across the slices, so the player notices the amounts grew.</summary>
         public void PlayRefresh()
         {
             for (int i = 0; i < _slices.Length; i++)

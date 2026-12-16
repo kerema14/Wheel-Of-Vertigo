@@ -51,7 +51,6 @@ namespace WheelOfVertigo.UI.Installers
             WrapPickerForCheats(ref picker);
             var session = new GameSession(rules, new WheelFactory(rules), picker, wallet, _config.CreateContinueRules());
 
-            // Views with buttons only publish on the bus; the others are given the data they display.
             _wheelView.Initialize(bus);
             _rewardPanelView.Initialize(bus);
             _bombPopupView.Initialize(bus);

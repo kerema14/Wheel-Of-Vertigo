@@ -8,7 +8,6 @@ using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>An icon with an amount. Used by the rewards panel and the cash-out popup.</summary>
     public sealed class RewardEntryView : MonoBehaviour, IRewardEntryView
     {
         #region Constants

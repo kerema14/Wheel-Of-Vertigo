@@ -129,8 +129,7 @@ namespace WheelOfVertigo.UI.Presenters
             _wheelView.PlaySpin(result.SliceIndex, OnSpinStopped);
         }
 
-        // The slice's kind has decided what landing did to the run. The presenter shows the state the run is in now,
-        // so a new kind of slice that wins or busts needs no change here.
+        // The slice's kind has already decided what landing did, so this reads the run's state, not the slice.
         private void OnSpinStopped()
         {
             SpinResult result = _session.ResolveSpin();
@@ -151,7 +150,6 @@ namespace WheelOfVertigo.UI.Presenters
             FlyIntoPanel(result.Slice.Reward, result.Slice.Amount, _wheelView.GetSliceIcon(result.SliceIndex));
         }
 
-        // The reward's row is added empty if it is new, so the icons have somewhere to land. It counts up once they do.
         private void FlyIntoPanel(RewardDefinition reward, int amount, RectTransform from)
         {
             IRewardEntryView entry = _rewardPanelView.GetOrCreateEntry(reward);
@@ -214,8 +212,6 @@ namespace WheelOfVertigo.UI.Presenters
             _wheelView.Bind(wheel);
         }
 
-        // Every zone ends up here once the bar and the wheel have settled on it. A zone with a guaranteed reward
-        // presents it before the wheel can be spun.
         private void OnZoneShown()
         {
             if (_session.State == SessionState.Unlocking)
@@ -252,7 +248,6 @@ namespace WheelOfVertigo.UI.Presenters
         }
 
         // The run's rewards stay in the panel: they are only lost if the player restarts instead of continuing.
-        // The wallet only shows here, where the player decides whether to pay for a continue.
         private void ShowBombPopup()
         {
             SetPhase(PresentationPhase.BombPopup);
@@ -274,8 +269,6 @@ namespace WheelOfVertigo.UI.Presenters
             }
 
             _session.Continue();
-
-            // The wallet is still in view, so the payment counts down while the popup closes.
             _walletView.AnimateBalances(_session.Wallet);
             CloseBombPopup(ReturnToIdle);
         }
@@ -359,7 +352,6 @@ namespace WheelOfVertigo.UI.Presenters
             ShowZone(animate: false);
         }
 
-        // No input is taken while a popup animates out; the next step runs once it is gone.
         private void ClosePopup(IPopupView popup, Action onClosed)
         {
             SetPhase(PresentationPhase.ClosingPopup);

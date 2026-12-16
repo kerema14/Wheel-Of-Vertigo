@@ -9,10 +9,6 @@ using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>
-    /// Shown when the wheel lands on the bomb. The player either pays to continue with the run's rewards,
-    /// or restarts and loses them.
-    /// </summary>
     public sealed class BombPopupView : PopupView, IBombPopupView
     {
         #region Constants
@@ -82,7 +78,6 @@ namespace WheelOfVertigo.UI.Views
 
         #region Public Methods
 
-        /// <param name="continuesLeft">How many more continues the run may buy, to explain a disabled Continue button.</param>
         public void Show(RewardDefinition currency, int price, int balance, int continuesLeft, bool canContinue)
         {
             _continueIcon.sprite = currency.Icon;

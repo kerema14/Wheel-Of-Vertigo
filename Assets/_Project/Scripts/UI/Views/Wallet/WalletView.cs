@@ -8,12 +8,9 @@ using WheelOfVertigo.UI.Presenters;
 namespace WheelOfVertigo.UI.Views
 {
     /// <summary>
-    /// The wallet's balances, one row per currency. Unlike the rewards panel, they carry over between runs.
-    /// The rows go straight under the panel, whose layout group stacks them below the title and grows the
-    /// panel's frame to fit however many currencies the config lists.
-    /// The wallet only shows with the bomb popup. It isn't part of the HUD: it sits in its own safe-area overlay at
-    /// the top-right corner, and its canvas sorts above the popups (order 2) to draw over the dim. Hidden, it has its
-    /// Canvas turned off like a popup, so nothing is drawn.
+    /// One row per currency. The rows go straight under the panel, whose layout group stacks them below the title and
+    /// grows the frame to fit however many currencies the config lists. Hidden, the wallet has its Canvas turned off
+    /// like a popup, so nothing is drawn.
     /// </summary>
     public sealed class WalletView : MonoBehaviour, IWalletView
     {
@@ -89,7 +86,6 @@ namespace WheelOfVertigo.UI.Views
                 .OnComplete(() => _canvas.enabled = false);
         }
 
-        /// <summary>Counts every row up or down to its balance; rows that didn't change stay as they are.</summary>
         public void AnimateBalances(Wallet wallet)
         {
             foreach (KeyValuePair<RewardDefinition, RewardEntryView> pair in _entries)

@@ -7,7 +7,6 @@ using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>Shown when the player leaves the run: a summary of what they walked away with.</summary>
     public sealed class CashOutPopupView : PopupView, ICashOutPopupView
     {
         #region Constants

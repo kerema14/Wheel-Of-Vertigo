@@ -8,7 +8,6 @@ using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>The left panel: the rewards collected this run and the exit button.</summary>
     public sealed class RewardPanelView : MonoBehaviour, IRewardPanelView
     {
         #region Constants
@@ -69,10 +68,6 @@ namespace WheelOfVertigo.UI.Views
             _exitButton.interactable = interactable;
         }
 
-        /// <summary>
-        /// Returns the entry for a reward, adding an empty one if it's new so flying icons have somewhere to land.
-        /// The new entry is laid out and scrolled into view straight away.
-        /// </summary>
         public IRewardEntryView GetOrCreateEntry(RewardDefinition reward)
         {
             if (_entries.TryGetValue(reward, out RewardEntryView entry))
@@ -87,6 +82,7 @@ namespace WheelOfVertigo.UI.Views
             entry.Bind(reward.Icon, 0);
             _entries.Add(reward, entry);
 
+            // ScrollTo needs the new row's position now; the layout group would only set it at the end of the frame.
             LayoutRebuilder.ForceRebuildLayoutImmediate(_list);
             ScrollTo(entry);
             entry.PlayAppear();

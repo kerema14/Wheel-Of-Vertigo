@@ -177,7 +177,6 @@ namespace WheelOfVertigo.UI.Cheats
                 : ShortName(slice.Kind, "slice_kind_").ToUpperInvariant();
             bool selected = _picker.Forced == index;
 
-            // Tapping the chosen slice again goes back to a random landing.
             if (GUILayout.Button(text, selected ? _selectedSliceButton : _sliceButton, GUILayout.Width(PANEL_WIDTH / 2f - 14f)))
             {
                 _picker.Forced = selected ? (int?)null : index;
@@ -237,7 +236,6 @@ namespace WheelOfVertigo.UI.Cheats
             _button = new GUIStyle(GUI.skin.button) { fontSize = 22, fixedHeight = 48f, clipping = TextClipping.Clip };
             _selectedButton = new GUIStyle(_button) { fontStyle = FontStyle.Bold };
             _selectedButton.normal.textColor = _selectedButton.hover.textColor = new Color(1f, 0.78f, 0.22f);
-            // Long reward names wrap onto a second line instead of being cut off.
             _sliceButton = new GUIStyle(_button) { fontSize = 17, wordWrap = true };
             _selectedSliceButton = new GUIStyle(_sliceButton) { fontStyle = FontStyle.Bold };
             _selectedSliceButton.normal.textColor = _selectedSliceButton.hover.textColor = _selectedButton.normal.textColor;

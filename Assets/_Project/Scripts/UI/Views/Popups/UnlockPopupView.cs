@@ -8,7 +8,6 @@ using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>Shown on reaching a super zone: presents the zone's guaranteed reward until the player claims it.</summary>
     public sealed class UnlockPopupView : PopupView, IUnlockPopupView
     {
         #region Constants
@@ -45,7 +44,6 @@ namespace WheelOfVertigo.UI.Views
 
         #region Properties
 
-        /// <summary>Where the claimed reward flies from.</summary>
         public RectTransform IconRect { get { return _icon.rectTransform; } }
 
         protected override string PopupId { get { return "unlock"; } }

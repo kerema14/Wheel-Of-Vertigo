@@ -4,26 +4,39 @@ using UnityEngine;
 
 namespace WheelOfVertigo.Core.Data
 {
-    public enum SliceType { Reward, Bomb }
-
     /// <summary>One slice of a wheel, edited inside a WheelConfig asset.</summary>
     [Serializable]
     public struct SliceData
     {
-        [SerializeField] private SliceType _type;
-        [SerializeField] private RewardDefinition _reward;   // ignored for bomb slices
-        [SerializeField, Min(1)] private int _baseAmount;    // amount at zone 1; grows per zone
+        #region Fields
 
-        public SliceData(SliceType type, RewardDefinition reward, int baseAmount)
+        [Tooltip("What the slice is and does: a slice kind asset, such as slice_kind_reward or slice_kind_bomb.")]
+        [SerializeField] private SliceKind _kind;
+        [Tooltip("What the slice gives. Kinds that give nothing, like the bomb, ignore it.")]
+        [SerializeField] private RewardDefinition _reward;
+        [Tooltip("How much of the reward the slice gives at zone 1. It grows every zone.")]
+        [SerializeField, Min(1)] private int _baseAmount;
+
+        #endregion
+
+        #region Properties
+
+        public SliceKind Kind { get { return _kind; } }
+        public RewardDefinition Reward { get { return _reward; } }
+        public int BaseAmount { get { return _baseAmount; } }
+
+        #endregion
+
+        #region Constructors
+
+        public SliceData(SliceKind kind, RewardDefinition reward, int baseAmount)
         {
-            _type = type;
+            _kind = kind;
             _reward = reward;
             _baseAmount = baseAmount;
         }
 
-        public SliceType Type => _type;
-        public RewardDefinition Reward => _reward;
-        public int BaseAmount => _baseAmount;
+        #endregion
     }
 
     /// <summary>
@@ -33,7 +46,13 @@ namespace WheelOfVertigo.Core.Data
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Wheel Config", fileName = "wheel_")]
     public class WheelConfig : ScriptableObject
     {
-        public const int SliceCount = 8;   // matches the 8 holes in the wheel art
+        #region Constants
+
+        public const int SLICE_COUNT = 8;   // the wheel art has 8 holes
+
+        #endregion
+
+        #region Fields
 
         [Header("Visuals")]
         [SerializeField] private Sprite _baseSprite;
@@ -43,36 +62,19 @@ namespace WheelOfVertigo.Core.Data
         [SerializeField] private string _subtitle = "Up To x10 Rewards";
 
         [Header("Content")]
-        [SerializeField] private SliceData[] _slices = new SliceData[SliceCount];
+        [SerializeField] private SliceData[] _slices = new SliceData[SLICE_COUNT];
 
-        public Sprite BaseSprite => _baseSprite;
-        public Sprite IndicatorSprite => _indicatorSprite;
-        public string Title => _title;
-        public Color TitleColor => _titleColor;
-        public string Subtitle => _subtitle;
-        public IReadOnlyList<SliceData> Slices => _slices;
+        #endregion
 
-        public int BombCount
-        {
-            get
-            {
-                int count = 0;
-                foreach (SliceData slice in _slices)
-                    if (slice.Type == SliceType.Bomb) count++;
-                return count;
-            }
-        }
+        #region Properties
 
-        // Editor-only check: warns in the Console as soon as someone sets up a wheel incorrectly.
-        // Passing `this` means clicking the warning highlights this asset in the Project window.
-        private void OnValidate()
-        {
-            if (_slices.Length != SliceCount)
-                Debug.LogWarning($"{name}: needs exactly {SliceCount} slices to match the wheel art.", this);
+        public Sprite BaseSprite { get { return _baseSprite; } }
+        public Sprite IndicatorSprite { get { return _indicatorSprite; } }
+        public string Title { get { return _title; } }
+        public Color TitleColor { get { return _titleColor; } }
+        public string Subtitle { get { return _subtitle; } }
+        public IReadOnlyList<SliceData> Slices { get { return _slices; } }
 
-            for (int i = 0; i < _slices.Length; i++)
-                if (_slices[i].Type == SliceType.Reward && _slices[i].Reward == null)
-                    Debug.LogWarning($"{name}: slice {i} is a reward slice with no reward assigned.", this);
-        }
+        #endregion
     }
 }

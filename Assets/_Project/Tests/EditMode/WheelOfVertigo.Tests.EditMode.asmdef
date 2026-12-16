@@ -3,6 +3,7 @@
     "rootNamespace": "WheelOfVertigo.Tests",
     "references": [
         "WheelOfVertigo.Core",
+        "WheelOfVertigo.UI.Presenters",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

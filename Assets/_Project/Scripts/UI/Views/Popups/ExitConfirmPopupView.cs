@@ -1,27 +1,61 @@
-using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>Asks the player to confirm before leaving the run, so a stray tap on Exit doesn't end it.</summary>
-    public sealed class ExitConfirmPopupView : PopupView
+    public sealed class ExitConfirmPopupView : PopupView, IExitConfirmPopupView
     {
-        private const string LeaveButtonName = "ui_button_popup_exit_leave";
-        private const string StayButtonName = "ui_button_popup_exit_stay";
-        private const string MessageName = "ui_text_popup_exit_message_value";
+        #region Constants
+
+        private const string LEAVE_BUTTON_NAME = "ui_button_popup_exit_leave";
+        private const string STAY_BUTTON_NAME = "ui_button_popup_exit_stay";
+        private const string MESSAGE_NAME = "ui_text_popup_exit_message_value";
+
+        #endregion
+
+        #region Fields
 
         [Header("References (set from the hierarchy in OnValidate)")]
         [SerializeField] private Button _leaveButton;
         [SerializeField] private Button _stayButton;
         [SerializeField] private TMP_Text _message;
 
-        public event Action LeaveRequested;
-        public event Action StayRequested;
+        #endregion
 
-        protected override string PopupId => "exit";
+        #region Properties
+
+        protected override string PopupId { get { return "exit"; } }
+
+        #endregion
+
+        #region Unity Methods
+
+        private void OnEnable()
+        {
+            _leaveButton.onClick.AddListener(HandleLeaveClicked);
+            _stayButton.onClick.AddListener(HandleStayClicked);
+        }
+
+        private void OnDisable()
+        {
+            _leaveButton.onClick.RemoveListener(HandleLeaveClicked);
+            _stayButton.onClick.RemoveListener(HandleStayClicked);
+        }
+
+        protected override void OnValidate()
+        {
+            base.OnValidate();
+            transform.AssignIfFound(ref _leaveButton, LEAVE_BUTTON_NAME);
+            transform.AssignIfFound(ref _stayButton, STAY_BUTTON_NAME);
+            transform.AssignIfFound(ref _message, MESSAGE_NAME);
+        }
+
+        #endregion
+
+        #region Public Methods
 
         public void Show(int rewardCount)
         {
@@ -34,29 +68,20 @@ namespace WheelOfVertigo.UI.Views
             Show();
         }
 
-        private void OnEnable()
+        #endregion
+
+        #region Private Methods
+
+        private void HandleLeaveClicked()
         {
-            _leaveButton.onClick.AddListener(HandleLeaveClicked);
-            _stayButton.onClick.AddListener(HandleStayClicked);
+            Bus.Publish(new LeaveConfirmedEvent());
         }
 
-        protected override void OnDisable()
+        private void HandleStayClicked()
         {
-            base.OnDisable();
-            _leaveButton.onClick.RemoveListener(HandleLeaveClicked);
-            _stayButton.onClick.RemoveListener(HandleStayClicked);
+            Bus.Publish(new StayRequestedEvent());
         }
 
-        private void HandleLeaveClicked() => LeaveRequested?.Invoke();
-
-        private void HandleStayClicked() => StayRequested?.Invoke();
-
-        protected override void OnValidate()
-        {
-            base.OnValidate();
-            transform.AssignIfFound(ref _leaveButton, LeaveButtonName);
-            transform.AssignIfFound(ref _stayButton, StayButtonName);
-            transform.AssignIfFound(ref _message, MessageName);
-        }
+        #endregion
     }
 }

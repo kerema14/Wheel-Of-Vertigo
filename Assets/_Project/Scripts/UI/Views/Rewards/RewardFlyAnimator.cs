@@ -4,6 +4,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
@@ -13,19 +14,38 @@ namespace WheelOfVertigo.UI.Views
     /// Icons are pooled, so a long run creates no garbage after the first win.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
-    public sealed class RewardFlyAnimator : MonoBehaviour
+    public sealed class RewardFlyAnimator : MonoBehaviour, IRewardFlyAnimator
     {
+        #region Constants
+
+        // A flight pauses while the animator is turned off and plays on once it is back, rather than being killed:
+        // the presenter waits for its callback, and a killed sequence never calls back.
+        private const LinkBehaviour TWEEN_LINK = LinkBehaviour.PauseOnDisablePlayOnEnable;
+
+        #endregion
+
+        #region Fields
+
         [SerializeField] private Image _iconPrefab;
         [FormerlySerializedAs("_iconCount")]
         [SerializeField, Range(1, 12)] private int _maxIconCount = 6;
         [SerializeField, Min(0f)] private float _burstRadius = 110f;
         [SerializeField, Min(0.05f)] private float _burstDuration = 0.3f;
+        [Tooltip("The icons start at this scale and grow to full size during the burst.")]
+        [SerializeField, Min(0f)] private float _burstFromScale = 0.4f;
+        [SerializeField] private Ease _burstMoveEase = Ease.OutCubic;
+        [SerializeField] private Ease _burstScaleEase = Ease.OutBack;
         [SerializeField, Min(0.05f)] private float _flyDuration = 0.5f;
         [SerializeField, Min(0f)] private float _stagger = 0.06f;
         [SerializeField, Min(0f)] private float _arrivalScale = 0.5f;
+        [SerializeField] private Ease _flyMoveEase = Ease.InCubic;
+        [SerializeField] private Ease _flyScaleEase = Ease.InQuad;
 
         private readonly Stack<Image> _pool = new Stack<Image>();
-        private readonly List<Sequence> _running = new List<Sequence>();
+
+        #endregion
+
+        #region Public Methods
 
         public void Play(Sprite icon, int amount, RectTransform from, RectTransform to, Action onIconArrived, Action onComplete)
         {
@@ -40,27 +60,33 @@ namespace WheelOfVertigo.UI.Views
                 Image image = Get(icon);
                 RectTransform rect = image.rectTransform;
                 rect.position = start;
-                rect.localScale = Vector3.one * 0.4f;
+                rect.localScale = Vector3.one * _burstFromScale;
 
                 Vector3 burst = start + transform.TransformVector(UnityEngine.Random.insideUnitCircle * burstRadius);
 
                 Sequence sequence = DOTween.Sequence()
-                    .Append(rect.DOMove(burst, _burstDuration).SetEase(Ease.OutCubic))
-                    .Join(rect.DOScale(1f, _burstDuration).SetEase(Ease.OutBack))
+                    .SetLink(gameObject, TWEEN_LINK)
+                    .Append(rect.DOMove(burst, _burstDuration).SetEase(_burstMoveEase))
+                    .Join(rect.DOScale(Vector3.one, _burstDuration).SetEase(_burstScaleEase))
                     .AppendInterval(i * _stagger)
-                    .Append(rect.DOMove(end, _flyDuration).SetEase(Ease.InCubic))
-                    .Join(rect.DOScale(_arrivalScale, _flyDuration).SetEase(Ease.InQuad));
+                    .Append(rect.DOMove(end, _flyDuration).SetEase(_flyMoveEase))
+                    .Join(rect.DOScale(Vector3.one * _arrivalScale, _flyDuration).SetEase(_flyScaleEase));
 
                 sequence.OnComplete(() =>
                 {
-                    _running.Remove(sequence);
                     Release(image);
                     onIconArrived?.Invoke();
-                    if (--remaining == 0) onComplete?.Invoke();
+                    if (--remaining == 0)
+                    {
+                        onComplete?.Invoke();
+                    }
                 });
-                _running.Add(sequence);
             }
         }
+
+        #endregion
+
+        #region Private Methods
 
         private Image Get(Sprite icon)
         {
@@ -76,11 +102,6 @@ namespace WheelOfVertigo.UI.Views
             _pool.Push(image);
         }
 
-        private void OnDisable()
-        {
-            foreach (Sequence sequence in _running)
-                sequence.Kill();
-            _running.Clear();
-        }
+        #endregion
     }
 }

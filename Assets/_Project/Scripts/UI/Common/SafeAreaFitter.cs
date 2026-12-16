@@ -6,13 +6,23 @@ namespace WheelOfVertigo.UI.Common
     [RequireComponent(typeof(RectTransform))]
     public sealed class SafeAreaFitter : MonoBehaviour
     {
+        #region Constants
+
         // The safe area only changes when the device turns to the other landscape side or the window is resized,
         // so it is checked every few frames rather than every frame.
-        private const int CheckInterval = 15;
+        private const int CHECK_INTERVAL = 15;
+
+        #endregion
+
+        #region Fields
 
         private RectTransform _rectTransform;
         private Rect _appliedArea;
         private Vector2Int _appliedScreen;
+
+        #endregion
+
+        #region Unity Methods
 
         private void Awake()
         {
@@ -22,11 +32,20 @@ namespace WheelOfVertigo.UI.Common
 
         private void Update()
         {
-            if (Time.frameCount % CheckInterval != 0) return;
+            if (Time.frameCount % CHECK_INTERVAL != 0)
+            {
+                return;
+            }
 
             if (Screen.safeArea != _appliedArea || _appliedScreen.x != Screen.width || _appliedScreen.y != Screen.height)
+            {
                 Apply();
+            }
         }
+
+        #endregion
+
+        #region Private Methods
 
         private void Apply()
         {
@@ -34,7 +53,10 @@ namespace WheelOfVertigo.UI.Common
             _appliedArea = area;
             _appliedScreen = new Vector2Int(Screen.width, Screen.height);
 
-            if (Screen.width <= 0 || Screen.height <= 0) return;
+            if (Screen.width <= 0 || Screen.height <= 0)
+            {
+                return;
+            }
 
             var screenSize = new Vector2(Screen.width, Screen.height);
             _rectTransform.anchorMin = area.position / screenSize;
@@ -42,5 +64,7 @@ namespace WheelOfVertigo.UI.Common
             _rectTransform.offsetMin = Vector2.zero;
             _rectTransform.offsetMax = Vector2.zero;
         }
+
+        #endregion
     }
 }

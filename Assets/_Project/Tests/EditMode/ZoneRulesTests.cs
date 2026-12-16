@@ -7,6 +7,8 @@ namespace WheelOfVertigo.Tests
 {
     public class ZoneRulesTests
     {
+        #region Fields
+
         private TestZones _zones;
         private ZoneDefinition _normal;
         private ZoneDefinition _safe;
@@ -14,6 +16,10 @@ namespace WheelOfVertigo.Tests
         private RewardDefinition _rifle;
         private RewardDefinition _knife;
         private ZoneRules _rules;
+
+        #endregion
+
+        #region Public Methods
 
         [SetUp]
         public void SetUp()
@@ -28,7 +34,10 @@ namespace WheelOfVertigo.Tests
         }
 
         [TearDown]
-        public void TearDown() => _zones.DestroyAll();
+        public void TearDown()
+        {
+            _zones.DestroyAll();
+        }
 
         [TestCase(1, "normal")]
         [TestCase(4, "normal")]
@@ -132,11 +141,29 @@ namespace WheelOfVertigo.Tests
         }
 
         [Test]
+        public void Constructor_RejectsAnEmptyUnlockEntry()
+        {
+            ZoneDefinition broken = _zones.Create("broken", 7, _rifle, null);
+
+            var error = Assert.Throws<ArgumentException>(() => new ZoneRules(new[] { broken }, _normal, 0f));
+            StringAssert.Contains("broken", error.Message);
+            Assert.Throws<ArgumentException>(() => new ZoneRules(new[] { _safe }, broken, 0f), "the default zone's unlocks count too");
+        }
+
+        [Test]
+        public void Constructor_RejectsTheDefaultZoneAsASpecialZone()
+        {
+            Assert.Throws<ArgumentException>(() => new ZoneRules(new[] { _safe, _normal }, _normal, 0f));
+        }
+
+        [Test]
         public void NextZoneOf_RejectsATypeThatIsNotInTheRules()
         {
             ZoneDefinition stranger = _zones.Create("stranger", 7);
 
             Assert.Throws<ArgumentException>(() => _rules.NextZoneOf(1, stranger));
         }
+
+        #endregion
     }
 }

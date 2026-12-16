@@ -19,12 +19,20 @@ namespace WheelOfVertigo.Core.Data
     [CreateAssetMenu(menuName = "Wheel Of Vertigo/Reward Definition", fileName = "reward_")]
     public class RewardDefinition : ScriptableObject
     {
+        #region Fields
+
         [SerializeField] private string _displayName;
         [SerializeField] private Sprite _icon;
         [SerializeField] private RewardKind _kind;
 
-        public string DisplayName => _displayName;
-        public Sprite Icon => _icon;
-        public RewardKind Kind => _kind;
+        #endregion
+
+        #region Properties
+
+        public string DisplayName { get { return _displayName; } }
+        public Sprite Icon { get { return _icon; } }
+        public RewardKind Kind { get { return _kind; } }
+
+        #endregion
     }
 }

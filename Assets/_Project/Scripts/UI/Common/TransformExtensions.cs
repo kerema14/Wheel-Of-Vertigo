@@ -5,6 +5,8 @@ namespace WheelOfVertigo.UI.Common
 {
     public static class TransformExtensions
     {
+        #region Public Methods
+
         /// <summary>Breadth-first search of the whole hierarchy under <paramref name="root"/> (Transform.Find only looks one level down).</summary>
         public static Transform FindDeep(this Transform root, string name)
         {
@@ -14,10 +16,15 @@ namespace WheelOfVertigo.UI.Common
             while (queue.Count > 0)
             {
                 Transform current = queue.Dequeue();
-                if (current.name == name) return current;
+                if (current.name == name)
+                {
+                    return current;
+                }
 
                 foreach (Transform child in current)
+                {
                     queue.Enqueue(child);
+                }
             }
 
             return null;
@@ -30,8 +37,12 @@ namespace WheelOfVertigo.UI.Common
         public static void AssignIfFound<T>(this Transform root, ref T field, string name) where T : Component
         {
             Transform found = root.FindDeep(name);
-            if (found != null && found.TryGetComponent(out T component))
+            if (found && found.TryGetComponent(out T component))
+            {
                 field = component;
+            }
         }
+
+        #endregion
     }
 }

@@ -1,18 +1,24 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using WheelOfVertigo.Core.Data;
+using WheelOfVertigo.Core.Utils;
 using WheelOfVertigo.UI.Common;
+using WheelOfVertigo.UI.Presenters;
 
 namespace WheelOfVertigo.UI.Views
 {
-    /// <summary>The left panel: the rewards collected this run and the exit button.</summary>
-    public sealed class RewardPanelView : MonoBehaviour
+    public sealed class RewardPanelView : MonoBehaviour, IRewardPanelView
     {
-        private const string ExitButtonName = "ui_button_rewards_exit";
-        private const string ScrollName = "ui_scroll_rewards";
-        private const string ListName = "ui_rect_rewards_list";
+        #region Constants
+
+        private const string EXIT_BUTTON_NAME = "ui_button_rewards_exit";
+        private const string SCROLL_NAME = "ui_scroll_rewards";
+        private const string LIST_NAME = "ui_rect_rewards_list";
+
+        #endregion
+
+        #region Fields
 
         [SerializeField] private RewardEntryView _entryPrefab;
 
@@ -24,15 +30,45 @@ namespace WheelOfVertigo.UI.Views
         private readonly Dictionary<RewardDefinition, RewardEntryView> _entries = new Dictionary<RewardDefinition, RewardEntryView>();
         private readonly Stack<RewardEntryView> _pool = new Stack<RewardEntryView>();
 
-        public event Action ExitRequested;
+        private EventBus _bus;
 
-        public void SetExitInteractable(bool interactable) => _exitButton.interactable = interactable;
+        #endregion
 
-        /// <summary>
-        /// Returns the entry for a reward, adding an empty one if it's new so flying icons have somewhere to land.
-        /// The new entry is laid out and scrolled into view straight away.
-        /// </summary>
-        public RewardEntryView GetOrCreateEntry(RewardDefinition reward)
+        #region Unity Methods
+
+        private void OnEnable()
+        {
+            _exitButton.onClick.AddListener(HandleExitClicked);
+        }
+
+        private void OnDisable()
+        {
+            _exitButton.onClick.RemoveListener(HandleExitClicked);
+        }
+
+        private void OnValidate()
+        {
+            transform.AssignIfFound(ref _exitButton, EXIT_BUTTON_NAME);
+            transform.AssignIfFound(ref _scroll, SCROLL_NAME);
+            transform.AssignIfFound(ref _list, LIST_NAME);
+        }
+
+        #endregion
+
+        #region Public Methods
+
+        /// <param name="bus">Where the exit button's taps are published.</param>
+        public void Initialize(EventBus bus)
+        {
+            _bus = bus;
+        }
+
+        public void SetExitInteractable(bool interactable)
+        {
+            _exitButton.interactable = interactable;
+        }
+
+        public IRewardEntryView GetOrCreateEntry(RewardDefinition reward)
         {
             if (_entries.TryGetValue(reward, out RewardEntryView entry))
             {
@@ -46,6 +82,7 @@ namespace WheelOfVertigo.UI.Views
             entry.Bind(reward.Icon, 0);
             _entries.Add(reward, entry);
 
+            // ScrollTo needs the new row's position now; the layout group would only set it at the end of the frame.
             LayoutRebuilder.ForceRebuildLayoutImmediate(_list);
             ScrollTo(entry);
             entry.PlayAppear();
@@ -64,12 +101,19 @@ namespace WheelOfVertigo.UI.Views
             _scroll.verticalNormalizedPosition = 1f;
         }
 
-        // Moves the list just enough for the entry to be fully visible.
+        #endregion
+
+        #region Private Methods
+
+        /// <summary>Moves the list just enough for the entry to be fully visible.</summary>
         private void ScrollTo(RewardEntryView entry)
         {
             RectTransform viewport = _scroll.viewport;
             float hiddenHeight = _list.rect.height - viewport.rect.height;
-            if (hiddenHeight <= 0f) return;
+            if (hiddenHeight <= 0f)
+            {
+                return;
+            }
 
             var entryRect = (RectTransform)entry.transform;
             float entryTop = -entryRect.anchoredPosition.y - entryRect.rect.height * (1f - entryRect.pivot.y);
@@ -77,24 +121,22 @@ namespace WheelOfVertigo.UI.Views
             float scrollTop = (1f - _scroll.verticalNormalizedPosition) * hiddenHeight;
 
             if (entryBottom > scrollTop + viewport.rect.height)
+            {
                 scrollTop = entryBottom - viewport.rect.height;
+            }
             else if (entryTop < scrollTop)
+            {
                 scrollTop = entryTop;
+            }
 
             _scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(scrollTop / hiddenHeight);
         }
 
-        private void OnEnable() => _exitButton.onClick.AddListener(HandleExitClicked);
-
-        private void OnDisable() => _exitButton.onClick.RemoveListener(HandleExitClicked);
-
-        private void HandleExitClicked() => ExitRequested?.Invoke();
-
-        private void OnValidate()
+        private void HandleExitClicked()
         {
-            transform.AssignIfFound(ref _exitButton, ExitButtonName);
-            transform.AssignIfFound(ref _scroll, ScrollName);
-            transform.AssignIfFound(ref _list, ListName);
+            _bus.Publish(new ExitRequestedEvent());
         }
+
+        #endregion
     }
 }

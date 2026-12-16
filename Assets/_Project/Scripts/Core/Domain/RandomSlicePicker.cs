@@ -11,13 +11,28 @@ namespace WheelOfVertigo.Core.Domain
     /// <summary>Every slice is equally likely. A seed makes a run repeatable.</summary>
     public sealed class RandomSlicePicker : ISlicePicker
     {
+        #region Fields
+
         private readonly Random _random;
+
+        #endregion
+
+        #region Constructors
 
         public RandomSlicePicker(int seed)
         {
             _random = seed == 0 ? new Random() : new Random(seed);
         }
 
-        public int Pick(Wheel wheel) => _random.Next(wheel.SliceCount);
+        #endregion
+
+        #region Public Methods
+
+        public int Pick(Wheel wheel)
+        {
+            return _random.Next(wheel.SliceCount);
+        }
+
+        #endregion
     }
 }

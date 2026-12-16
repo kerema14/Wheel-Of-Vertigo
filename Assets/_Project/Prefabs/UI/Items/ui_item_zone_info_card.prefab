@@ -51,6 +51,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WheelOfVertigo.UI.Views.ZoneInfoCardView
   _pulseScale: 1.08
   _pulseDuration: 0.5
+  _pulseEase: 4
   _content: {fileID: 2439358404340400235}
   _zoneText: {fileID: 1331112833269121818}
   _reward: {fileID: 2846354755781668840}

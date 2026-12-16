@@ -208,7 +208,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WheelOfVertigo.UI.Views.RewardEntryView
   _countDuration: 0.5
+  _countEase: 6
   _appearDuration: 0.25
+  _appearEase: 27
+  _punchStrength: 0.2
+  _punchDuration: 0.2
+  _punchVibrato: 4
+  _punchElasticity: 0.5
   _content: {fileID: 2272559701488779681}
   _icon: {fileID: 8231294156230877811}
   _amount: {fileID: 690170938150041944}

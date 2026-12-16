@@ -1,180 +1,344 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using WheelOfVertigo.Core.Data;
 using WheelOfVertigo.Core.Domain;
-using WheelOfVertigo.UI.Views;
+using WheelOfVertigo.Core.Utils;
 
 namespace WheelOfVertigo.UI.Presenters
 {
     /// <summary>
-    /// Composition root and flow coordinator. It owns the GameSession, turns view events into session calls,
-    /// and plays the matching animations in order. Views never talk to the session, and the session never
-    /// knows about views.
+    /// Runs the game's flow. It turns the player's input events into session calls and plays the matching animations
+    /// in order. It only knows the views through their interfaces, and its assembly can't even see the view classes,
+    /// so it runs the same with the scene's views and with the tests' fakes. Views never talk to the session, and the
+    /// session never knows about views.
+    /// Each step of the flow is a named method that starts an animation and hands it the next step to run. The step
+    /// being shown is kept in <see cref="Phase"/>, which, together with the session's state, decides which input is
+    /// accepted.
     /// </summary>
-    public sealed partial class GamePresenter : MonoBehaviour
+    public sealed partial class GamePresenter : IDisposable
     {
-        [SerializeField] private GameConfig _config;
+        #region Fields
 
-        [Tooltip("Mobile runs at 30 fps unless told otherwise, which makes the spin and the fly-in icons judder.")]
-        [SerializeField, Range(30, 120)] private int _targetFrameRate = 60;
+        private readonly GameSession _session;
+        private readonly IWheelView _wheelView;
+        private readonly IZoneBarView _zoneBarView;
+        private readonly IZoneInfoView _zoneInfoView;
+        private readonly IRewardPanelView _rewardPanelView;
+        private readonly IWalletView _walletView;
+        private readonly IRewardFlyAnimator _rewardFlyAnimator;
+        private readonly IBombPopupView _bombPopupView;
+        private readonly IExitConfirmPopupView _exitConfirmPopupView;
+        private readonly IUnlockPopupView _unlockPopupView;
+        private readonly ICashOutPopupView _cashOutPopupView;
+        private readonly List<IDisposable> _subscriptions;
 
-        [Header("Views")]
-        [SerializeField] private WheelView _wheelView;
-        [SerializeField] private ZoneBarView _zoneBarView;
-        [SerializeField] private ZoneInfoView _zoneInfoView;
-        [SerializeField] private RewardPanelView _rewardPanelView;
-        [SerializeField] private RewardFlyAnimator _rewardFlyAnimator;
-        [SerializeField] private BombPopupView _bombPopupView;
-        [SerializeField] private ExitConfirmPopupView _exitConfirmPopupView;
-        [SerializeField] private UnlockPopupView _unlockPopupView;
-        [SerializeField] private CashOutPopupView _cashOutPopupView;
-
-        private GameSession _session;
         private WheelConfig _shownWheel;
-        private bool _isAnimating;   // true while a presentation step must finish before the player acts again
 
-        private void Awake()
+        #endregion
+
+        #region Properties
+
+        /// <summary>What the presenter is showing, and so which input it accepts.</summary>
+        public PresentationPhase Phase { get; private set; }
+
+        // The session says whether the rules allow it; the phase says whether the screen is ready for it.
+        private bool CanSpinNow { get { return Phase == PresentationPhase.Idle && _session.CanSpin; } }
+
+        private bool CanLeaveNow { get { return Phase == PresentationPhase.Idle && _session.CanLeave; } }
+
+        #endregion
+
+        #region Constructors
+
+        public GamePresenter(
+            GameSession session,
+            EventBus bus,
+            IWheelView wheelView,
+            IZoneBarView zoneBarView,
+            IZoneInfoView zoneInfoView,
+            IRewardPanelView rewardPanelView,
+            IWalletView walletView,
+            IRewardFlyAnimator rewardFlyAnimator,
+            IBombPopupView bombPopupView,
+            IExitConfirmPopupView exitConfirmPopupView,
+            IUnlockPopupView unlockPopupView,
+            ICashOutPopupView cashOutPopupView)
         {
-            Application.targetFrameRate = _targetFrameRate;
+            _session = session;
+            _wheelView = wheelView;
+            _zoneBarView = zoneBarView;
+            _zoneInfoView = zoneInfoView;
+            _rewardPanelView = rewardPanelView;
+            _walletView = walletView;
+            _rewardFlyAnimator = rewardFlyAnimator;
+            _bombPopupView = bombPopupView;
+            _exitConfirmPopupView = exitConfirmPopupView;
+            _unlockPopupView = unlockPopupView;
+            _cashOutPopupView = cashOutPopupView;
 
-            ZoneRules rules = _config.CreateRules();
-            ISlicePicker picker = new RandomSlicePicker(_config.Seed);
-            SetUpCheats(ref picker);
-            _session = new GameSession(rules, new WheelFactory(rules), picker);
-            _zoneBarView.Initialize(rules);
-            _zoneInfoView.Initialize(rules);
-        }
-
-        // Implemented in GamePresenter.Cheats.cs, which only compiles in the Editor and development builds.
-        // In a release build the method has no body, so the compiler removes the call.
-        partial void SetUpCheats(ref ISlicePicker picker);
-
-        private void OnEnable()
-        {
+            _subscriptions = new List<IDisposable>
+            {
+                bus.Subscribe<SpinRequestedEvent>(OnSpinRequested),
+                bus.Subscribe<ExitRequestedEvent>(OnExitRequested),
+                bus.Subscribe<LeaveConfirmedEvent>(OnLeaveConfirmed),
+                bus.Subscribe<StayRequestedEvent>(OnStayRequested),
+                bus.Subscribe<ContinueRequestedEvent>(OnContinueRequested),
+                bus.Subscribe<RestartRequestedEvent>(OnRestartRequested),
+                bus.Subscribe<ClaimRequestedEvent>(OnClaimRequested),
+                bus.Subscribe<CollectRequestedEvent>(OnCollectRequested),
+            };
             _session.StateChanged += OnStateChanged;
-            _wheelView.SpinRequested += OnSpinRequested;
-            _rewardPanelView.ExitRequested += OnExitRequested;
-            _bombPopupView.RestartRequested += OnRestartRequested;
-            _exitConfirmPopupView.LeaveRequested += OnLeaveConfirmed;
-            _exitConfirmPopupView.StayRequested += OnStayRequested;
-            _cashOutPopupView.CollectRequested += OnCollectRequested;
-            _unlockPopupView.ClaimRequested += OnClaimRequested;
         }
 
-        private void OnDisable()
+        #endregion
+
+        #region Public Methods
+
+        /// <summary>Shows the first run. Call it once every view is set up.</summary>
+        public void Start()
         {
+            ShowNewRun();
+        }
+
+        /// <summary>Stops listening to the views and the session.</summary>
+        public void Dispose()
+        {
+            foreach (IDisposable subscription in _subscriptions)
+            {
+                subscription.Dispose();
+            }
+
+            _subscriptions.Clear();
             _session.StateChanged -= OnStateChanged;
-            _wheelView.SpinRequested -= OnSpinRequested;
-            _rewardPanelView.ExitRequested -= OnExitRequested;
-            _bombPopupView.RestartRequested -= OnRestartRequested;
-            _exitConfirmPopupView.LeaveRequested -= OnLeaveConfirmed;
-            _exitConfirmPopupView.StayRequested -= OnStayRequested;
-            _cashOutPopupView.CollectRequested -= OnCollectRequested;
-            _unlockPopupView.ClaimRequested -= OnClaimRequested;
         }
 
-        private void Start() => ShowNewRun();
+        #endregion
 
-        private void OnSpinRequested()
+        #region Private Methods
+
+        private void OnSpinRequested(SpinRequestedEvent _)
         {
-            if (!CanAct(_session.CanSpin)) return;
+            if (!CanSpinNow)
+            {
+                return;
+            }
 
             SpinResult result = _session.Spin();
+            SetPhase(PresentationPhase.Spinning);
             _wheelView.PlaySpin(result.SliceIndex, OnSpinStopped);
         }
 
+        // The slice's kind has already decided what landing did, so this reads the run's state, not the slice.
         private void OnSpinStopped()
         {
             SpinResult result = _session.ResolveSpin();
 
-            if (result.IsBomb)
+            if (_session.State == SessionState.Busted)
+            {
                 PlayBomb(result);
+            }
             else
+            {
                 PlayReward(result);
+            }
         }
 
         private void PlayReward(SpinResult result)
         {
-            RewardDefinition reward = result.Slice.Reward;
-            int total = _session.Inventory.GetAmount(reward);
-            RewardEntryView entry = _rewardPanelView.GetOrCreateEntry(reward);
-
             _wheelView.PlayWin(result.SliceIndex);
-            _rewardFlyAnimator.Play(
-                reward.Icon,
-                result.Slice.Amount,
-                _wheelView.GetSliceIcon(result.SliceIndex),
-                entry.IconRect,
-                entry.Punch,
-                () =>
-                {
-                    entry.AnimateAmount(total);
-                    AdvanceZone();
-                });
+            FlyIntoPanel(result.Slice.Reward, result.Slice.Amount, _wheelView.GetSliceIcon(result.SliceIndex));
+        }
+
+        private void FlyIntoPanel(RewardDefinition reward, int amount, RectTransform from)
+        {
+            IRewardEntryView entry = _rewardPanelView.GetOrCreateEntry(reward);
+            int total = _session.Inventory.GetAmount(reward);
+
+            SetPhase(PresentationPhase.FlyingReward);
+            _rewardFlyAnimator.Play(reward.Icon, amount, from, entry.IconRect, entry.Punch, () => OnRewardLanded(entry, total));
+        }
+
+        // A won reward still has to move the run on to the next zone. A claimed unlock was its zone's last step.
+        private void OnRewardLanded(IRewardEntryView entry, int total)
+        {
+            entry.AnimateAmount(total);
+
+            if (_session.State == SessionState.Collecting)
+            {
+                AdvanceZone();
+            }
+            else
+            {
+                ReturnToIdle();
+            }
         }
 
         private void AdvanceZone()
         {
             _session.AdvanceZone();
-            ShowZone(animate: true, onShown: ShowUnlockIfAny);
+            ShowZone(animate: true);
         }
 
-        // A zone with a guaranteed reward presents it once the bar and the wheel have settled on the zone.
-        private void ShowUnlockIfAny()
+        // A zone of a new type swaps its wheel in with an animation. The first wheel of the game just appears.
+        private void ShowZone(bool animate)
+        {
+            Zone zone = _session.CurrentZone;
+            _zoneBarView.ShowZone(zone.Index, animate);
+            _zoneInfoView.Show(zone.Index);
+
+            bool isNewWheel = _shownWheel && _shownWheel != zone.Wheel.Config;
+            if (isNewWheel)
+            {
+                SetPhase(PresentationPhase.ChangingWheel);
+                _wheelView.PlayTierChange(BindCurrentWheel, OnZoneShown);
+            }
+            else
+            {
+                BindCurrentWheel();
+                if (animate)
+                {
+                    _wheelView.PlayRefresh();
+                }
+
+                OnZoneShown();
+            }
+        }
+
+        private void BindCurrentWheel()
+        {
+            Wheel wheel = _session.CurrentZone.Wheel;
+            _shownWheel = wheel.Config;
+            _wheelView.Bind(wheel);
+        }
+
+        private void OnZoneShown()
         {
             if (_session.State == SessionState.Unlocking)
-                _unlockPopupView.Show(_session.CurrentZone.Unlock);
+            {
+                ShowUnlockPopup();
+            }
+            else
+            {
+                ReturnToIdle();
+            }
         }
 
-        private void OnClaimRequested()
+        private void ShowUnlockPopup()
         {
-            if (_session.State != SessionState.Unlocking) return;
+            SetPhase(PresentationPhase.UnlockPopup);
+            _unlockPopupView.Show(_session.CurrentZone.Unlock);
+        }
 
-            SetAnimating(true);
+        private void OnClaimRequested(ClaimRequestedEvent _)
+        {
+            if (Phase != PresentationPhase.UnlockPopup)
+            {
+                return;
+            }
+
             RewardDefinition reward = _session.ClaimUnlock();
-            int total = _session.Inventory.GetAmount(reward);
-            RewardEntryView entry = _rewardPanelView.GetOrCreateEntry(reward);
-
-            _unlockPopupView.Hide(() => _rewardFlyAnimator.Play(
-                reward.Icon,
-                1,
-                _unlockPopupView.IconRect,
-                entry.IconRect,
-                entry.Punch,
-                () =>
-                {
-                    entry.AnimateAmount(total);
-                    SetAnimating(false);
-                }));
+            ClosePopup(_unlockPopupView, () => FlyIntoPanel(reward, GameSession.UNLOCK_AMOUNT, _unlockPopupView.IconRect));
         }
 
         private void PlayBomb(SpinResult result)
         {
-            _wheelView.PlayBomb(result.SliceIndex, () =>
+            SetPhase(PresentationPhase.PlayingBomb);
+            _wheelView.PlayBomb(result.SliceIndex, ShowBombPopup);
+        }
+
+        // The run's rewards stay in the panel: they are only lost if the player restarts instead of continuing.
+        private void ShowBombPopup()
+        {
+            SetPhase(PresentationPhase.BombPopup);
+            RewardDefinition currency = _session.ContinueRules.Currency;
+            _walletView.Show(_session.Wallet);
+            _bombPopupView.Show(
+                currency,
+                _session.ContinuePrice,
+                _session.Wallet.GetBalance(currency),
+                _session.ContinuesLeft,
+                _session.CanContinue);
+        }
+
+        private void OnContinueRequested(ContinueRequestedEvent _)
+        {
+            if (Phase != PresentationPhase.BombPopup || !_session.CanContinue)
             {
-                _rewardPanelView.Clear();
-                _bombPopupView.Show();
+                return;
+            }
+
+            _session.Continue();
+            _walletView.AnimateBalances(_session.Wallet);
+            CloseBombPopup(ReturnToIdle);
+        }
+
+        private void OnRestartRequested(RestartRequestedEvent _)
+        {
+            if (Phase != PresentationPhase.BombPopup)
+            {
+                return;
+            }
+
+            CloseBombPopup(RestartRun);
+        }
+
+        // The wallet leaves once the popup has gone, which also gives a paid continue time to count down.
+        private void CloseBombPopup(Action onClosed)
+        {
+            ClosePopup(_bombPopupView, () =>
+            {
+                _walletView.Hide();
+                onClosed();
             });
         }
 
-        private void OnExitRequested()
+        private void OnExitRequested(ExitRequestedEvent _)
         {
-            if (!CanAct(_session.CanLeave)) return;
+            if (!CanLeaveNow)
+            {
+                return;
+            }
 
+            SetPhase(PresentationPhase.ExitPopup);
             _exitConfirmPopupView.Show(_session.Inventory.Count);
         }
 
-        private void OnLeaveConfirmed() => _exitConfirmPopupView.Hide(() =>
+        private void OnStayRequested(StayRequestedEvent _)
         {
-            if (_session.CanLeave)
-                _cashOutPopupView.Show(_session.CashOut());
-        });
+            if (Phase != PresentationPhase.ExitPopup)
+            {
+                return;
+            }
 
-        private void OnStayRequested() => _exitConfirmPopupView.Hide();
+            ClosePopup(_exitConfirmPopupView, ReturnToIdle);
+        }
 
-        private void OnRestartRequested() => _bombPopupView.Hide(RestartRun);
+        private void OnLeaveConfirmed(LeaveConfirmedEvent _)
+        {
+            if (Phase != PresentationPhase.ExitPopup)
+            {
+                return;
+            }
 
-        private void OnCollectRequested() => _cashOutPopupView.Hide(RestartRun);
+            ClosePopup(_exitConfirmPopupView, ShowCashOutPopup);
+        }
+
+        private void ShowCashOutPopup()
+        {
+            SetPhase(PresentationPhase.CashOutPopup);
+            _cashOutPopupView.Show(_session.CashOut());
+        }
+
+        private void OnCollectRequested(CollectRequestedEvent _)
+        {
+            if (Phase != PresentationPhase.CashOutPopup)
+            {
+                return;
+            }
+
+            ClosePopup(_cashOutPopupView, RestartRun);
+        }
 
         private void RestartRun()
         {
@@ -186,57 +350,37 @@ namespace WheelOfVertigo.UI.Presenters
         {
             _rewardPanelView.Clear();
             ShowZone(animate: false);
+        }
+
+        private void ClosePopup(IPopupView popup, Action onClosed)
+        {
+            SetPhase(PresentationPhase.ClosingPopup);
+            popup.Hide(onClosed);
+        }
+
+        private void ReturnToIdle()
+        {
+            SetPhase(PresentationPhase.Idle);
+        }
+
+        private void SetPhase(PresentationPhase phase)
+        {
+            Phase = phase;
             RefreshInteractivity();
         }
 
-        private void ShowZone(bool animate, Action onShown = null)
+        // The buttons follow both the phase and the session's state, so a change to either refreshes them.
+        private void OnStateChanged(SessionState state)
         {
-            Zone zone = _session.CurrentZone;
-            _zoneBarView.ShowZone(zone.Index, animate);
-            _zoneInfoView.Show(zone.Index);
-
-            if (_shownWheel == null)
-            {
-                BindWheel(zone);
-                onShown?.Invoke();
-            }
-            else if (_shownWheel != zone.Wheel.Config)
-            {
-                SetAnimating(true);
-                _wheelView.PlayTierChange(() => BindWheel(zone), () =>
-                {
-                    SetAnimating(false);
-                    onShown?.Invoke();
-                });
-            }
-            else
-            {
-                BindWheel(zone);
-                if (animate) _wheelView.PlayRefresh();
-                onShown?.Invoke();
-            }
-        }
-
-        private void BindWheel(Zone zone)
-        {
-            _shownWheel = zone.Wheel.Config;
-            _wheelView.Bind(zone.Wheel, _config.BombIcon);
-        }
-
-        private bool CanAct(bool sessionAllows) => sessionAllows && !_isAnimating;
-
-        private void SetAnimating(bool animating)
-        {
-            _isAnimating = animating;
             RefreshInteractivity();
         }
-
-        private void OnStateChanged(SessionState state) => RefreshInteractivity();
 
         private void RefreshInteractivity()
         {
-            _wheelView.SetSpinInteractable(CanAct(_session.CanSpin));
-            _rewardPanelView.SetExitInteractable(CanAct(_session.CanLeave));
+            _wheelView.SetSpinInteractable(CanSpinNow);
+            _rewardPanelView.SetExitInteractable(CanLeaveNow);
         }
+
+        #endregion
     }
 }
